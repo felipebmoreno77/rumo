@@ -1,0 +1,34 @@
+#rumo-app-preview .vitrine .vitrine-intro,
+#rumo-app-preview .demo-home .lab-banner {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid #374454;
+  background-color: #08111a;
+  color: #fff;
+  padding: clamp(1.4rem, 3vw, 3rem);
+}
+#rumo-app-preview .vitrine .vitrine-intro {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-height: clamp(460px, 43vw, 600px);
+  background: linear-gradient(0deg,#04090ff7 7%,#04090fd9 40%,#04090f17 94%), url('/lab/optica.webp') 55% top / cover;
+}
+#rumo-app-preview .vitrine .vitrine-intro h1,
+#rumo-app-preview .demo-home .lab-banner h1 { color: white; }
+#rumo-app-preview .vitrine .vitrine-intro h1 em {color: #aadfff;}
+#rumo-app-preview .vitrine .vitrine-intro :is(.lead,.vitrine-fine),
+#rumo-app-preview .demo-home .lab-banner p {color:#e2ebf4;}
+#rumo-app-preview .demo-home .lab-banner {
+  background:linear-gradient(90deg,#050912f5 10%,#050912d9 48%,#05091221),url('/lab/relevo.webp') center / cover;
+  margin-bottom:clamp(1.4rem,3vw,2.6rem);
+}
+#rumo-app-preview .lab-banner p {max-width:55ch;}
+@media(max-width:600px){
+  #rumo-app-preview .vitrine .vitrine-intro {min-height:470px;}
+  #rumo-app-preview .demo-home .lab-banner {background-position:62% center;}
+}

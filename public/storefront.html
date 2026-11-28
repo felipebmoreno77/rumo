@@ -192,7 +192,7 @@
 #rumo-app-preview .lp-approve .rp-actions{flex-wrap:wrap}
 #rumo-app-preview .lp-error{padding:18px;border:1px solid #b98080;border-radius:12px;margin:20px 0;font-size:13px}
 @media(max-width:700px){#rumo-app-preview .lp-grid{grid-template-columns:1fr}#rumo-app-preview .lp-offer,#rumo-app-preview .lp-card{padding:23px}#rumo-app-preview .lp-head{margin:25px 0}}
-</style></head><body>
+</style><link rel="stylesheet" href="/laboratorio.css"></head><body>
 <div id="rumo-app-preview" aria-label="Rumo: explore seus caminhos e crie seus projetos">
 <style>
 
@@ -1488,29 +1488,29 @@ function landingView(){
       <button data-area="social" aria-pressed="false"><i data-lucide="book-open" aria-hidden="true"></i>Educação</button>
      </div>
     </div>
-    <div class="atlas-task" aria-live="polite"><small>Projeto para experimentar</small><strong>Crie a capa de um álbum</strong><p>Escolha uma música e traduza o que ela transmite em cores, imagens e letras.</p><a class="atlas-example" href="#projeto-design">Ver o projeto em detalhes</a></div>
+    <div class="atlas-scene"><img src="/lab/design.webp" alt="" width="1080" height="720"></div><div class="atlas-task" aria-live="polite"><small>Projeto para experimentar</small><strong>Crie a capa de um álbum</strong><p>Escolha uma música e traduza o que ela transmite em cores, imagens e letras.</p><a class="atlas-example" href="#projeto-design">Ver o projeto em detalhes</a></div>
    </section>
   </section>
   <section class="project-gallery" aria-labelledby="gallery-title">
-   <h2 id="gallery-title">Projetos para experimentar</h2>
-   <p>Escolha uma ideia e abra o roteiro para ver como começar.</p>
+   <h2 id="gallery-title">O que você quer experimentar?</h2>
+   <p>Escolha uma cena e abra o roteiro para fazer sua própria versão.</p>
    <div class="project-grid">
     <article id="projeto-design">
-     <img src="/projeto-discos.jpg" alt="Capas de discos de vinil organizadas em uma coleção" width="900" height="600" loading="lazy">
+     <a class="scene-link" href="#projeto-design" aria-label="Abrir roteiro de arte e design"><img src="/lab/capas.webp" alt="Duas capas para um disco, uma lilás e outra laranja." width="900" height="600" loading="lazy"></a>
      <small>Arte e design</small><h3>Uma música, duas capas</h3>
      <p>Como seria a mesma faixa com uma capa delicada e outra intensa? Experimente mudar a composição sem trocar o título.</p>
      <details><summary>Ver roteiro</summary><ol><li>Escolha uma faixa e anote três palavras que descrevem o som.</li><li>Faça duas capas em papel ou em um editor, variando a cor e o tamanho das letras.</li><li>Mostre as duas a alguém que ouviu a faixa. Pergunte qual combina mais e por quê.</li></ol></details>
     </article>
     <article id="projeto-tech">
-     <img src="/projeto-tecnologia.jpg" alt="Computador portátil aberto sobre uma mesa de trabalho" width="900" height="600" loading="lazy">
+     <a class="scene-link" href="#projeto-tech" aria-label="Abrir roteiro de tecnologia"><img src="/lab/prototipo.webp" alt="Uma pessoa testa o calendário de um aplicativo desenhado em papel." width="900" height="600" loading="lazy"></a>
      <small>Tecnologia</small><h3>Um aplicativo em três telas</h3>
      <p>Pense em uma tarefa que dá trabalho, como combinar um treino. Desenhe um jeito de resolvê-la pelo celular.</p>
      <details><summary>Ver roteiro</summary><ol><li>Pergunte a um amigo como ele resolve essa tarefa hoje.</li><li>Desenhe em três folhas o início, a escolha e a confirmação.</li><li>Entregue as folhas ao amigo. Observe onde ele tenta tocar sem receber instruções.</li></ol></details>
     </article>
     <article id="projeto-social">
-     <img src="/projeto-educacao.jpg" alt="Livros, lápis de cor e blocos de letras sobre uma mesa" width="900" height="600" loading="lazy">
+     <a class="scene-link" href="#projeto-social" aria-label="Abrir roteiro de educação"><img src="/lab/teste-aula.webp" alt="Dois alunos colocam pesos sobre uma ponte de palitos para testar a estrutura." width="900" height="600" loading="lazy"></a>
      <small>Educação</small><h3>Uma aula de dez minutos</h3>
-     <p>Escolha algo que você sabe fazer, como tirar um acorde ou dobrar um origami. Descubra como outra pessoa aprende com você.</p>
+     <p>Escolha algo que você sabe fazer, como montar uma ponte de palitos. Descubra como outra pessoa aprende com você.</p>
      <details><summary>Ver roteiro</summary><ol><li>Divida a atividade em três gestos que você consegue demonstrar.</li><li>Faça uma vez e deixe a outra pessoa tentar sozinha.</li><li>Pergunte qual parte ficou confusa e teste uma explicação diferente.</li></ol></details>
     </article>
    </div>
@@ -1618,6 +1618,7 @@ function checkoutView(){
 }
 root.addEventListener('click',async e=>{
  const b=e.target.closest('button,a');if(!b)return;
+ if(b.matches('.atlas-example,.scene-link')){document.querySelector(b.hash+' details').open=true;}
  if(b.dataset.area){
   const projects={
    design:['Crie a capa de um álbum','Escolha uma música e traduza o que ela transmite em cores, imagens e letras.'],
@@ -1626,6 +1627,7 @@ root.addEventListener('click',async e=>{
   };
   const atlas=b.closest('.atlas'),project=projects[b.dataset.area];
   atlas.dataset.route=b.dataset.area;
+  atlas.querySelector('.atlas-scene img').src='/lab/'+b.dataset.area+'.webp';
   atlas.querySelector('.atlas-example').setAttribute('href','#projeto-'+b.dataset.area);
   atlas.querySelectorAll('[data-area]').forEach(option=>option.setAttribute('aria-pressed',String(option===b)));
   atlas.querySelector('.atlas-task strong').textContent=project[0];

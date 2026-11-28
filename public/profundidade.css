@@ -20,7 +20,7 @@
   background-image: linear-gradient(145deg,var(--depth-face),transparent 45%);
 }
 #rumo-app-preview .vitrine .vitrine-duo {
-  background-image: linear-gradient(90deg,#152f39,#152f39ed 48%,#152f3960),url('/rumo-projeto.jpg');
+  background-image: linear-gradient(90deg,#152f39,#152f39ed 48%,#152f3960),url('/lab/estudio.webp');
 }
 #rumo-app-preview :is(.vitrine-button,.rp-button,.rp-menu-btn,.atlas-options button,.rp-options button,.dq-options button,.demo-shortcuts button,.site-home-link,.vitrine-account) {
   box-shadow: inset 0 1px 0 var(--depth-light), 0 3px 0 var(--depth-edge), 0 5px 10px -4px var(--depth-shadow);

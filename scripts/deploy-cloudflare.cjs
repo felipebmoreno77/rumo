@@ -17,7 +17,17 @@ function prepare(){
   ['rumo-projeto.jpg','image/jpeg'],
   ['projeto-discos.jpg','image/jpeg'],
   ['projeto-educacao.jpg','image/jpeg'],
-  ['projeto-tecnologia.jpg','image/jpeg']]){
+  ['projeto-tecnologia.jpg','image/jpeg'],
+  ['laboratorio.css','text/css'],
+  ['lab/capas.webp','image/webp'],
+  ['lab/design.webp','image/webp'],
+  ['lab/estudio.webp','image/webp'],
+  ['lab/optica.webp','image/webp'],
+  ['lab/prototipo.webp','image/webp'],
+  ['lab/relevo.webp','image/webp'],
+  ['lab/social.webp','image/webp'],
+  ['lab/tech.webp','image/webp'],
+  ['lab/teste-aula.webp','image/webp']]){
   const file=fs.readFileSync(path.join(dir,name)),digest=crypto.createHash('sha256').update(file).digest('hex').slice(0,32);
   manifest['/'+name]={hash:digest,size:file.length};assets[digest]={bytes:file,type};
  }
