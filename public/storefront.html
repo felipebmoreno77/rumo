@@ -1586,15 +1586,25 @@ function supportForms(){return `<section class="su-forms"><article class="ad-car
 
 function closeMenu(){menuOpen=false;navigation.hidden=true;root.querySelector('.rp-menu-shade').hidden=true;root.querySelector('.rp-main').inert=false;root.querySelector('[data-act=menu]').setAttribute('aria-expanded','false');}
 function openMenu(){if(!authUser){showAuth();return;}menuOpen=true;navigation.hidden=false;root.querySelector('.rp-menu-shade').hidden=false;root.querySelector('.rp-main').inert=true;root.querySelector('[data-act=menu]').setAttribute('aria-expanded','true');navigation.querySelector('.rp-drawer-close').focus();}
-function syncMenu(){navigation.querySelector('nav').innerHTML=[['guide','Guia do app','Por onde começar e o que fazer depois','book-open'],['account','Explorar','Sua jornada e seus projetos','compass'],['start','Entrar no aplicativo','Sua jornada e seus projetos','compass'],['checkout','Meu acesso','Teste e acesso vitalício','badge-check'],['support','Suporte','Ajuda e contato com a equipe','headphones'],['privacy','Privacidade','Seus dados e sua conta','shield-check'],...(license?.admin?[['admin','Painel administrativo','Uso, suporte e compras','chart-no-axes-combined']]:[]),['logout','Desconectar da conta','Sair com segurança','log-out']].map(([act,title,sub,icon])=>`<button class="rp-drawer-item ${act===view?'rp-current':''}" data-act="${act}"><span class="rp-drawer-icon"><i data-lucide="${icon}" aria-hidden="true"></i></span><span class="rp-drawer-copy"><strong>${title}</strong><small>${sub}</small></span></button>`).join('');}
-function render(){syncMenu();stage.innerHTML=view==='guide'?guideView():view==='auth'?authView():view==='checkout'?checkoutView():view==='support'?supportView():view==='privacy'?privacyView():landingView();root.dataset.screen=view;if(typeof lucide!=='undefined')lucide.createIcons();}
+let menuHasAdmin;
+function syncMenu(){
+ const hasAdmin=license?.admin===true;
+ if(menuHasAdmin===hasAdmin){
+  navigation.querySelectorAll('nav [data-act]').forEach(button=>button.classList.toggle('rp-current',button.dataset.act===view));
+  return;
+ }
+ menuHasAdmin=hasAdmin;
+ navigation.querySelector('nav').innerHTML=[['guide','Guia do app','Por onde começar e o que fazer depois','book-open'],['account','Explorar','Sua jornada e seus projetos','compass'],['start','Entrar no aplicativo','Sua jornada e seus projetos','compass'],['checkout','Meu acesso','Teste e acesso vitalício','badge-check'],['support','Suporte','Ajuda e contato com a equipe','headphones'],['privacy','Privacidade','Seus dados e sua conta','shield-check'],...(license?.admin?[['admin','Painel administrativo','Uso, suporte e compras','chart-no-axes-combined']]:[]),['logout','Desconectar da conta','Sair com segurança','log-out']].map(([act,title,sub,icon])=>`<button class="rp-drawer-item ${act===view?'rp-current':''}" data-act="${act}"><span class="rp-drawer-icon"><i data-lucide="${icon}" aria-hidden="true"></i></span><span class="rp-drawer-copy"><strong>${title}</strong><small>${sub}</small></span></button>`).join('');
+ if(typeof lucide!=='undefined')lucide.createIcons({root:navigation});
+}
+function render(){syncMenu();stage.innerHTML=view==='guide'?guideView():view==='auth'?authView():view==='checkout'?checkoutView():view==='support'?supportView():view==='privacy'?privacyView():landingView();root.dataset.screen=view;if(typeof lucide!=='undefined'&&stage.querySelector('i[data-lucide]'))lucide.createIcons({root:stage});}
 function navigate(next){hidePixCopyToast();closeMenu();view=next;error='';statusMessage='';render();window.scrollTo({top:0,behavior:'instant'});live.textContent=next==='guide'?'Guia do app: por onde começar e o que fazer depois':next==='checkout'?'Seu acesso ao Rumo':next==='support'?'Suporte do Rumo':'Rumo';}
 function showAuth(mode='login'){closeMenu();authMode=mode;view='auth';render();stage.querySelector('input')?.focus({preventScroll:true});}
 async function loadLicense(){if(!authUser)return;const id=authUser.id;const d=await licenseApi('status');if(authUser?.id!==id)return;license=d;syncMenu();}
 async function acceptUser(user){authUser=user;await loadLicense();navigate('checkout');}
 async function enterApp(next='home'){
  if(!authUser){target=next;showAuth();return;}if(busy)return;busy=true;busyAction='access';error='';
- try{await loadLicense();if(license.state==='ready')license=await licenseApi('start');if(license.allowed===true){const nextUrl='/app'+(selectedTopic?'?tema='+encodeURIComponent(selectedTopic):'')+(next==='home'?'':'#'+next);location.assign(nextUrl);return;}navigate('checkout');}
+ try{if(license?.allowed!==true)await loadLicense();if(license.state==='ready')license=await licenseApi('start');if(license.allowed===true){const nextUrl='/app'+(selectedTopic?'?tema='+encodeURIComponent(selectedTopic):'')+(next==='home'?'':'#'+next);location.assign(nextUrl);return;}navigate('checkout');}
  catch(e){error=e.message;view='checkout';}finally{busy=false;busyAction='';if(view==='checkout')render();}
 }
 let pixCopyToastTimer;
@@ -1692,7 +1702,7 @@ setInterval(()=>void checkCheckoutRelease(),30000);
 window.addEventListener('focus',()=>void checkCheckoutRelease());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void checkCheckoutRelease();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen)closeMenu();});
-async function initStorefront(){render();try{const d=await authCall('session');authUser=d.user;await loadLicense();if(new URLSearchParams(location.search).has('comprar'))navigate('checkout');else if(new URLSearchParams(location.search).has('entrar'))showAuth();else render();}catch{if(new URLSearchParams(location.search).has('entrar')||new URLSearchParams(location.search).has('comprar'))showAuth();}}
+async function initStorefront(){if(typeof lucide!=='undefined')lucide.createIcons({root:root.querySelector('header')||root});render();try{const d=await authCall('session');authUser=d.user;await loadLicense();if(new URLSearchParams(location.search).has('comprar'))navigate('checkout');else if(new URLSearchParams(location.search).has('entrar'))showAuth();else render();}catch{if(new URLSearchParams(location.search).has('entrar')||new URLSearchParams(location.search).has('comprar'))showAuth();}}
 void initStorefront();
 })();
 </script>
