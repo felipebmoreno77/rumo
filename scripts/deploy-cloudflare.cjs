@@ -27,7 +27,10 @@ function prepare(){
   ['lab/relevo.webp','image/webp'],
   ['lab/social.webp','image/webp'],
   ['lab/tech.webp','image/webp'],
-  ['lab/teste-aula.webp','image/webp']]){
+  ['lab/teste-aula.webp','image/webp'],
+  ['caminhos/criacao.webp','image/webp'],
+  ['caminhos/pessoas.webp','image/webp'],
+  ['caminhos/producao.webp','image/webp']]){
   const file=fs.readFileSync(path.join(dir,name)),digest=crypto.createHash('sha256').update(file).digest('hex').slice(0,32);
   manifest['/'+name]={hash:digest,size:file.length};assets[digest]={bytes:file,type};
  }
