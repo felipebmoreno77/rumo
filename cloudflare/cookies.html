@@ -1,0 +1,56 @@
+<style>
+.rumo-cookie[hidden]{display:none!important}
+.rumo-cookie{
+  position:fixed;z-index:30001;right:max(clamp(12px,2vw,24px),env(safe-area-inset-right));
+  bottom:calc(clamp(12px,2vw,24px) + env(safe-area-inset-bottom));
+  border:1px solid #ffffff26;background:#151a17;color:#eef4e8;
+  box-shadow:0 10px 40px #0007;border-radius:16px;box-sizing:border-box
+}
+.rumo-cookie{
+  width:min(352px,calc(100% - 24px - env(safe-area-inset-right) - env(safe-area-inset-left)));
+  padding:16px;max-height:80dvh;overflow:auto;
+}
+.rumo-cookie p{margin:0 0 14px;font:400 14px/1.45 system-ui,sans-serif;color:#e0e6df;text-align:left}
+.rumo-cookie .cookie-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rumo-cookie button{
+  min-height:44px;padding:8px 5px;border-radius:10px;cursor:pointer;
+  font:600 13px/1.25 system-ui,sans-serif;transition:background .15s,transform .15s
+}
+.rumo-cookie button{border:1px solid #596259;background:transparent;color:inherit}
+.rumo-cookie button:hover{background:#283128}
+.rumo-cookie button:active{transform:translateY(1px)}
+.rumo-cookie button:focus-visible{outline:3px solid #aae1fc;outline-offset:3px}
+.rumo-cookie .cookie-accept{background:#d1ef94;border-color:#d1ef94;color:#152014}
+.rumo-cookie .cookie-accept:hover{background:#e1ffa4}
+@media(prefers-reduced-motion:reduce){.rumo-cookie button{transition:none}}
+</style>
+<section id="rumo-cookie-banner" class="rumo-cookie" aria-label="Preferências de cookies">
+    <p>Usamos cookies essenciais para manter sua sessão e salvamos seu progresso neste dispositivo.</p>
+    <div class="cookie-actions">
+      <button type="button" data-cookie-choice="essential">Só essenciais</button>
+      <button type="button" class="cookie-accept" data-cookie-choice="accept">Aceitar cookies</button>
+    </div>
+  </section>
+<script>
+(() => {
+  const storageKey = 'rumo.cookie-preferences.v1';
+  const panel = document.getElementById('rumo-cookie-banner');
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (saved?.version === 1 && saved.essential === true && ['accept', 'essential'].includes(saved.selection)) {
+      panel.hidden = true;
+      return;
+    }
+  } catch {}
+
+  panel.addEventListener('click', event => {
+    const choice = event.target.closest('[data-cookie-choice]');
+    if (!choice) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({version:1, essential:true, selection:choice.dataset.cookieChoice, updatedAt:new Date().toISOString()}));
+    } catch {}
+    panel.hidden = true;
+  });
+})();
+</script>
