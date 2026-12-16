@@ -1409,6 +1409,7 @@ html:has(#rumo-app-preview[data-theme="light"]),body:has(#rumo-app-preview[data-
 <link rel="stylesheet" href="/navegacao.css"><link rel="stylesheet" href="/profundidade.css"><header class="rp-header"><div class="rp-brand-wrap"><button class="rp-menu-btn" type="button" data-act="menu" aria-label="Abrir menu" aria-expanded="false" aria-controls="rp-navigation"><span class="menu-lines" aria-hidden="true"></span></button><button class="rp-logo-button" data-act="home" aria-label="Rumo, página inicial"><span class="rp-logo">rumo<span>.</span></span></button></div><a class="site-home-link" href="/">Tela inicial</a><nav class="vitrine-nav" aria-label="Navegação do site">
   <a href="#how">Como funciona</a>
   <a href="#acesso">Acesso</a>
+  <a href="/profissoes/">Profissões</a>
   <button type="button" data-act="account" class="vitrine-account">Minha conta</button>
 </nav></header>
 <button class="rp-menu-shade" data-act="close-menu" aria-label="Fechar menu lateral" hidden></button>
@@ -1604,7 +1605,7 @@ async function loadLicense(){if(!authUser)return;const id=authUser.id;const d=aw
 async function acceptUser(user){authUser=user;await loadLicense();navigate('checkout');}
 async function enterApp(next='home'){
  if(!authUser){target=next;showAuth();return;}if(busy)return;busy=true;busyAction='access';error='';
- try{if(license?.allowed!==true)await loadLicense();if(license.state==='ready')license=await licenseApi('start');if(license.allowed===true){const nextUrl='/app'+(selectedTopic?'?tema='+encodeURIComponent(selectedTopic):'')+(next==='home'?'':'#'+next);location.assign(nextUrl);return;}navigate('checkout');}
+ try{if(license?.allowed!==true)await loadLicense();if(license.state==='ready')license=await licenseApi('start');if(license.allowed===true){const career=new URLSearchParams(location.search).get('profissao');const nextUrl='/app'+(career?'?profissao='+encodeURIComponent(career):selectedTopic?'?tema='+encodeURIComponent(selectedTopic):'')+(next==='home'?'':'#'+next);location.assign(nextUrl);return;}navigate('checkout');}
  catch(e){error=e.message;view='checkout';}finally{busy=false;busyAction='';if(view==='checkout')render();}
 }
 let pixCopyToastTimer;
