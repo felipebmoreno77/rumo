@@ -10,6 +10,9 @@ function prepare(){
  const hash=crypto.createHash('sha256').update(bytes).digest('hex').slice(0,32);
  const assets={[hash]:{bytes,type:'text/html; charset=utf-8'}},manifest={'/index.html':{hash,size:bytes.length}};
  for(const [name,type] of [['favicon.svg','image/svg+xml'],['favicon.ico','image/x-icon'],['favicon-32x32.png','image/png'],['apple-touch-icon.png','image/png'],
+  ['profissoes/index.html','text/html; charset=utf-8'],
+  ['profissoes/catalogo.css','text/css'],
+  ...require('../catalogo/profissoes.cjs').dados.map(([slug])=>['profissoes/'+slug+'/index.html','text/html; charset=utf-8']),
   ['navegacao.css','text/css'],
   ['profundidade.css','text/css'],
   ['rumo-app.css','text/css'],
