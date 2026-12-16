@@ -1588,16 +1588,28 @@ function closeMenu(){menuOpen=false;navigation.hidden=true;root.querySelector('.
 function openMenu(){if(!authUser){showAuth();return;}menuOpen=true;navigation.hidden=false;root.querySelector('.rp-menu-shade').hidden=false;root.querySelector('.rp-main').inert=true;root.querySelector('[data-act=menu]').setAttribute('aria-expanded','true');navigation.querySelector('.rp-drawer-close').focus();}
 let menuHasAdmin;
 function syncMenu(){
+ const accountButton=root.querySelector('.vitrine-account');
+ accountButton.textContent=authUser?.email||'Minha conta';
+ accountButton.title=authUser?.email||'Entrar na minha conta';
+ accountButton.setAttribute('aria-label',authUser?.email?'Minha conta: '+authUser.email:'Entrar na minha conta');
+ accountButton.style.maxWidth='min(48vw, 280px)';
+ accountButton.style.overflow='hidden';
+ accountButton.style.textOverflow='ellipsis';
+ accountButton.style.whiteSpace='nowrap';
  const hasAdmin=license?.admin===true;
  if(menuHasAdmin===hasAdmin){
   navigation.querySelectorAll('nav [data-act]').forEach(button=>button.classList.toggle('rp-current',button.dataset.act===view));
   return;
  }
  menuHasAdmin=hasAdmin;
- navigation.querySelector('nav').innerHTML=[['guide','Guia do app','Por onde começar e o que fazer depois','book-open'],['account','Explorar','Sua jornada e seus projetos','compass'],['start','Entrar no aplicativo','Sua jornada e seus projetos','compass'],['checkout','Meu acesso','Teste e acesso vitalício','badge-check'],['support','Suporte','Ajuda e contato com a equipe','headphones'],['privacy','Privacidade','Seus dados e sua conta','shield-check'],...(license?.admin?[['admin','Painel administrativo','Uso, suporte e compras','chart-no-axes-combined']]:[]),['logout','Desconectar da conta','Sair com segurança','log-out']].map(([act,title,sub,icon])=>`<button class="rp-drawer-item ${act===view?'rp-current':''}" data-act="${act}"><span class="rp-drawer-icon"><i data-lucide="${icon}" aria-hidden="true"></i></span><span class="rp-drawer-copy"><strong>${title}</strong><small>${sub}</small></span></button>`).join('');
+ navigation.querySelector('nav').innerHTML=[['guide','Guia do app','Por onde começar e o que fazer depois','book-open'],['account','Minha conta','E-mail e situação do acesso','user'],['start','Entrar no aplicativo','Sua jornada e seus projetos','compass'],['checkout','Meu acesso','Teste e acesso vitalício','badge-check'],['support','Suporte','Ajuda e contato com a equipe','headphones'],['privacy','Privacidade','Seus dados e sua conta','shield-check'],...(license?.admin?[['admin','Painel administrativo','Uso, suporte e compras','chart-no-axes-combined']]:[]),['logout','Desconectar da conta','Sair com segurança','log-out']].map(([act,title,sub,icon])=>`<button class="rp-drawer-item ${act===view?'rp-current':''}" data-act="${act}"><span class="rp-drawer-icon"><i data-lucide="${icon}" aria-hidden="true"></i></span><span class="rp-drawer-copy"><strong>${title}</strong><small>${sub}</small></span></button>`).join('');
  if(typeof lucide!=='undefined')lucide.createIcons({root:navigation});
 }
-function render(){syncMenu();stage.innerHTML=view==='guide'?guideView():view==='auth'?authView():view==='checkout'?checkoutView():view==='support'?supportView():view==='privacy'?privacyView():landingView();root.dataset.screen=view;if(typeof lucide!=='undefined'&&stage.querySelector('i[data-lucide]'))lucide.createIcons({root:stage});}
+function accountView(){
+ const states={admin:'Conta administradora',lifetime:'Acesso vitalício liberado',trial:'Teste de 24 horas ativo',ready:'Teste de 24 horas disponível',expired:'Teste encerrado'};
+ return `<section class="ra-page"><button class="rp-link" data-act="home">← Voltar ao início</button><div class="ra-card"><span class="rp-overline">SEUS DADOS</span><h1 tabindex="-1" id="account-title">Minha conta</h1><p>E-mail da sua conta</p><strong style="display:block;overflow-wrap:anywhere" data-account-email>${esc(authUser?.email||'')}</strong><div class="lp-state"><strong>${esc(states[license?.state]||'Consulte a situação do seu acesso')}</strong>${license?.state==='trial'&&license.trialExpiresAt?'Seu teste termina em '+esc(new Date(license.trialExpiresAt).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))+'.':''}</div><div class="rp-actions"><button class="rp-button" data-act="start">Entrar no Rumo ↗</button><button class="rp-button rp-secondary" data-act="checkout">Meu acesso</button><button class="rp-link" data-act="logout">Sair da conta</button></div></div></section>`;
+}
+function render(){syncMenu();stage.innerHTML=view==='account'?accountView():view==='guide'?guideView():view==='auth'?authView():view==='checkout'?checkoutView():view==='support'?supportView():view==='privacy'?privacyView():landingView();root.dataset.screen=view;if(typeof lucide!=='undefined'&&stage.querySelector('i[data-lucide]'))lucide.createIcons({root:stage});}
 function navigate(next){hidePixCopyToast();closeMenu();view=next;error='';statusMessage='';render();window.scrollTo({top:0,behavior:'instant'});live.textContent=next==='guide'?'Guia do app: por onde começar e o que fazer depois':next==='checkout'?'Seu acesso ao Rumo':next==='support'?'Suporte do Rumo':'Rumo';}
 function showAuth(mode='login'){closeMenu();authMode=mode;view='auth';render();stage.querySelector('input')?.focus({preventScroll:true});}
 async function loadLicense(){if(!authUser)return;const id=authUser.id;const d=await licenseApi('status');if(authUser?.id!==id)return;license=d;syncMenu();}
@@ -1649,7 +1661,7 @@ root.addEventListener('click',async e=>{
  if(b.hasAttribute('data-auth-resend')){if(authBusy)return;b.disabled=true;try{const d=await authCall(authMode==='recovery'?'recover':'resend',{email:authEmail});stage.querySelector('#ra-status').textContent=d.message;}catch(e){stage.querySelector('#ra-status').textContent=e.message;}finally{b.disabled=false;}return;}
  if(b.dataset.yTopicOpen){selectedTopic=b.dataset.yTopicOpen;target='question';await enterApp('question');return;}
  if(b.dataset.act){
-  const act=b.dataset.act;if(act==='account'){if(authUser)await enterApp('home');else showAuth();return;}if(act==='home'){navigate('home');return;}if(act==='close-menu'){closeMenu();return;}if(act==='menu'){if(menuOpen)closeMenu();else openMenu();return;}
+  const act=b.dataset.act;if(act==='account'){if(authUser){navigate('account');stage.querySelector('#account-title')?.focus({preventScroll:true});live.textContent='Minha conta';}else showAuth();return;}if(act==='home'){navigate('home');return;}if(act==='close-menu'){closeMenu();return;}if(act==='menu'){if(menuOpen)closeMenu();else openMenu();return;}
   if(!authUser){target=act==='duo'?'duo':act==='start'||act==='example'?'question':'home';showAuth();return;}
   if(act==='logout'){try{await authCall('logout');authUser=null;license=null;requestId=null;navigate('home');}catch(e){live.textContent=e.message;}return;}
   if(['guide','checkout','support','privacy'].includes(act)){navigate(act);if(act==='checkout')try{await loadLicense();render();}catch(e){error=e.message;render();}return;}

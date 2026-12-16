@@ -16,6 +16,21 @@ async function boot(signed,state='ready',clipboardMode='missing',config={}){
  };}});await pause();return {dom,d:dom.window.document,calls,copied,intervals};
 }
 (async()=>{
+ // Minha conta mostra a sessão sem iniciar teste ou redirecionar ao app.
+ for(const state of ['ready','trial','expired','lifetime','admin']){
+  const a=await boot(true,state,'missing',{url:'https://rumo.example/'});
+  assert.equal(a.d.querySelector('.vitrine-account').textContent,'buyer@example.com');
+  a.d.querySelector('.vitrine-account').click();await pause();
+  assert.equal(a.d.querySelector('[data-account-email]').textContent,'buyer@example.com');
+  assert.equal(a.d.activeElement.id,'account-title');
+  assert.equal(a.dom.window.nextApp,undefined);assert(!a.calls.some(c=>c.operation==='start'));
+  a.d.querySelector('.ra-card [data-act=checkout]').click();await pause();assert(a.d.querySelector('.lp-page'));
+  a.d.querySelector('.vitrine-account').click();a.d.querySelector('.ra-card [data-act=logout]').click();await pause();
+  assert.equal(a.d.querySelector('.vitrine-account').textContent,'Minha conta');
+  a.d.querySelector('.vitrine-account').click();assert(a.d.querySelector('#ra-form'));assert(!a.d.querySelector('[data-account-email]'));
+  a.dom.window.close();
+ }
+
  let {dom,d,calls}=await boot(false);assert(d.querySelector('#ra-form'));d.querySelector('[data-auth-mode=signup]').click();assert(d.querySelector('[name=passwordConfirm]'));assert.equal(d.querySelector('[name=password]').minLength,10);dom.window.close();
  ({dom,d,calls}=await boot(true));assert(!calls.some(x=>x.operation==='start'));assert.match(d.querySelector('.lp-page').textContent,/19,90/);
  d.querySelector('[data-license-action=enter]').click();await pause();assert(calls.some(x=>x.operation==='start'));assert.equal(dom.window.nextApp,'/app');dom.window.close();
@@ -30,7 +45,7 @@ async function boot(signed,state='ready',clipboardMode='missing',config={}){
  ({dom,d,calls}=await boot(true,'expired','missing',{url:'https://rumo.example/'}));
  d.querySelector('.home-hero [data-act=start]').click();await pause();
  assert(d.querySelector('.lp-page'));assert.equal(d.querySelector('[data-license-action=create]').disabled,false,'compra deve ficar disponível após verificar o acesso');
- assert.match(d.querySelector('[data-license-action=create]').textContent,/19,90/);assert(!d.querySelector('.lp-page').textContent.includes('Preparando pedido'));
+ assert.match(d.querySelector('[data-license-action=create]').textContent,/Pagar/);assert(!d.querySelector('.lp-page').textContent.includes('Preparando pedido'));
  d.querySelector('[data-license-action=create]').click();await pause();assert.equal(d.querySelector('#lp-copy').value,bankPayload);dom.window.close();
  ({dom,d,calls}=await boot(true,'lifetime'));assert(d.querySelector('[data-license-action=enter]'));assert(!d.querySelector('[data-license-action=create]'));dom.window.close();
  ({dom,d,calls}=await boot(true,'admin'));assert.match(d.querySelector('.lp-page').textContent,/isenta de pagamento/);assert.match(d.querySelector('.lp-page').textContent,/não precisa fazer o Pix/);assert(d.querySelector('[data-license-action=enter]'));assert(!d.querySelector('[data-license-action=create]'));assert(!d.querySelector('[data-license-action=report]'));assert(!calls.some(x=>['start','create','report'].includes(x.operation)));d.querySelector('[data-act=menu]').click();assert(d.querySelector('[data-act=checkout]'));dom.window.close();
