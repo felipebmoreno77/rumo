@@ -49,7 +49,10 @@ async function handleAuth(event,env){
   if(b.action==='license'){
    if(!['status','start','create','report','orders','approve','reject'].includes(b.operation)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Solicitação inválida.'});
    const s=await session();if(!s)return reply(401,{error:'Entre na sua conta para continuar.'},clear());
-   const owner=s.user.id==='4793e6e8-40b6-4bb1-be3d-eb0366433ac2'&&s.user.email?.toLowerCase()==='felipebmoreno@icloud.com';
+   const owner=[
+    ['4793e6e8-40b6-4bb1-be3d-eb0366433ac2','felipebmoreno@icloud.com'],
+    ['c81df282-f2a2-43c8-bc27-8e27aa1d740e','asafe.baptistelli1@gmail.com']
+   ].some(([id,email])=>s.user.id===id&&s.user.email?.toLowerCase()===email);
    if(['orders','approve','reject'].includes(b.operation)&&!owner)return reply(403,{error:'Acesso exclusivo à administração.'},s.cookies);
    const res=await fetch(base.replace(/\/$/,'')+'/rest/v1/rpc/rumo_license',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+s.token,'Content-Type':'application/json'},body:JSON.stringify({p_action:b.operation,p_data:b.data}),signal:AbortSignal.timeout(10000)});
    const data=await res.json().catch(()=>null);
@@ -66,7 +69,10 @@ async function handleAuth(event,env){
    const operations=['access','event','review','ticket','dashboard','ticket_status'];
    if(!operations.includes(b.operation)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Solicitação inválida.'});
    const s=await session();if(!s)return reply(401,{error:'Entre na sua conta para continuar.'},clear());
-   const owner=s.user.id==='4793e6e8-40b6-4bb1-be3d-eb0366433ac2'&&s.user.email?.toLowerCase()==='felipebmoreno@icloud.com';
+   const owner=[
+    ['4793e6e8-40b6-4bb1-be3d-eb0366433ac2','felipebmoreno@icloud.com'],
+    ['c81df282-f2a2-43c8-bc27-8e27aa1d740e','asafe.baptistelli1@gmail.com']
+   ].some(([id,email])=>s.user.id===id&&s.user.email?.toLowerCase()===email);
    if(['dashboard','ticket_status'].includes(b.operation)&&!owner)return reply(403,{error:'Acesso exclusivo à administração.'},s.cookies);
    const res=await fetch(base.replace(/\/$/,'')+'/rest/v1/rpc/rumo_portal',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+s.token,'Content-Type':'application/json'},body:JSON.stringify({p_action:b.operation,p_data:b.data}),signal:AbortSignal.timeout(10000)});
    const data=await res.json().catch(()=>null);
