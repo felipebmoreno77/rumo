@@ -14,9 +14,9 @@ begin
  d:=pg_get_functiondef('rumo_private.license_manual(text,jsonb)'::regprocedure);
  if position('from rumo_private.portal_config where owner_id=uid and owner_email=email' in d)=0 then raise exception 'Versão divergente';end if;
  execute replace(d,'from rumo_private.portal_config where owner_id=uid and owner_email=email',
- 'from (select owner_id,owner_email from rumo_private.portal_config union all select a.user_id,a.email from rumo_private.app_admins a) c where owner_id=uid and owner_email=email');
+ 'from (select owner_id,owner_email from rumo_private.portal_config union all select admin_entry.user_id,admin_entry.email from rumo_private.app_admins admin_entry) c where owner_id=uid and owner_email=email');
  d:=pg_get_functiondef('rumo_private.portal(text,jsonb)'::regprocedure);
  if position('from rumo_private.portal_config c' in d)=0 then raise exception 'Versão divergente';end if;
  execute replace(d,'from rumo_private.portal_config c',
- 'from (select owner_id,owner_email from rumo_private.portal_config union all select a.user_id,a.email from rumo_private.app_admins a) c');
+ 'from (select owner_id,owner_email from rumo_private.portal_config union all select admin_entry.user_id,admin_entry.email from rumo_private.app_admins admin_entry) c');
 end $migration$;
