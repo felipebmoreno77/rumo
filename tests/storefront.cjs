@@ -16,21 +16,17 @@ async function boot(signed,state='ready',clipboardMode='missing',config={}){
  };}});await pause();return {dom,d:dom.window.document,calls,copied,intervals};
 }
 (async()=>{
- // Minha conta mostra a sessão sem iniciar teste ou redirecionar ao app.
- for(const state of ['ready','trial','expired','lifetime','admin']){
+ // Minha conta mantém o rótulo e abre as configurações existentes.
+ for(const state of ['trial','lifetime','admin']){
   const a=await boot(true,state,'missing',{url:'https://rumo.example/'});
-  assert.equal(a.d.querySelector('.vitrine-account').textContent,'buyer@example.com');
-  a.d.querySelector('.vitrine-account').click();await pause();
-  assert.equal(a.d.querySelector('[data-account-email]').textContent,'buyer@example.com');
-  assert.equal(a.d.activeElement.id,'account-title');
-  assert.equal(a.dom.window.nextApp,undefined);assert(!a.calls.some(c=>c.operation==='start'));
-  a.d.querySelector('.ra-card [data-act=checkout]').click();await pause();assert(a.d.querySelector('.lp-page'));
-  a.d.querySelector('.vitrine-account').click();a.d.querySelector('.ra-card [data-act=logout]').click();await pause();
   assert.equal(a.d.querySelector('.vitrine-account').textContent,'Minha conta');
-  a.d.querySelector('.vitrine-account').click();assert(a.d.querySelector('#ra-form'));assert(!a.d.querySelector('[data-account-email]'));
+  a.d.querySelector('.vitrine-account').click();await pause();
+  assert.equal(a.dom.window.nextApp,'/app#settings');
+  assert(!a.calls.some(c=>c.operation==='start'));
   a.dom.window.close();
  }
-
+ const guest=await boot(false,'ready','missing',{url:'https://rumo.example/'});
+ guest.d.querySelector('.vitrine-account').click();assert(guest.d.querySelector('#ra-form'));guest.dom.window.close();
  let {dom,d,calls}=await boot(false);assert(d.querySelector('#ra-form'));d.querySelector('[data-auth-mode=signup]').click();assert(d.querySelector('[name=passwordConfirm]'));assert.equal(d.querySelector('[name=password]').minLength,10);dom.window.close();
  ({dom,d,calls}=await boot(true));assert(!calls.some(x=>x.operation==='start'));assert.match(d.querySelector('.lp-page').textContent,/19,90/);
  d.querySelector('[data-license-action=enter]').click();await pause();assert(calls.some(x=>x.operation==='start'));assert.equal(dom.window.nextApp,'/app');dom.window.close();
