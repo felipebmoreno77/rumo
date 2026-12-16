@@ -7,20 +7,46 @@ const securityHeaders={
  'Strict-Transport-Security':'max-age=31536000'
 };
 function json(status,error){return new Response(JSON.stringify({error}),{status,headers:{...securityHeaders,'Content-Type':'application/json','Cache-Control':'no-store'}})}
-async function readSmallBody(request){
+async function readSmallBody(request,limit=4096){
  const length=Number(request.headers.get('content-length'));
- if(Number.isFinite(length)&&length>4096)throw new RangeError();
+ if(Number.isFinite(length)&&length>limit)throw new RangeError();
  if(!request.body)return '';
  const reader=request.body.getReader(),parts=[];let size=0;
  try{
-  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096){await reader.cancel();throw new RangeError()}parts.push(value)}
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw new RangeError()}parts.push(value)}
  }finally{reader.releaseLock()}
  const body=new Uint8Array(size);let offset=0;for(const p of parts){body.set(p,offset);offset+=p.byteLength}
- return new TextDecoder('utf-8',{fatal:true}).decode(body);
+ return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(body);
+}
+// O HMAC é verificado no Supabase com o token do Vault. O corpo não pode ser reserializado.
+async function kiwifyWebhook(request,env){
+ const url=new URL(request.url);
+ if(request.method!=='POST')return json(405,'Use POST.');
+ if(![env.APP_ORIGIN,env.APP_ADDITIONAL_ORIGIN].includes(url.origin))return json(403,'Domínio inválido.');
+ const signatures=url.searchParams.getAll('signature');
+ if(signatures.length!==1||!/^[0-9a-f]{40}$/.test(signatures[0]))return json(401,'Assinatura inválida.');
+ if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return json(415,'Envie JSON.');
+ let raw;
+ try{raw=await readSmallBody(request,65536);}catch(e){return json(e instanceof RangeError?413:400,'Corpo inválido.');}
+ try{
+  const res=await fetch(new URL('/rest/v1/rpc/rumo_kiwify',env.SUPABASE_URL),{
+   method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},
+   body:JSON.stringify({p_raw:raw,p_signature:signatures[0]}),signal:AbortSignal.timeout(12000)
+  });
+  if(res.ok){
+   const status=await res.json();
+   if(status==='unauthorized')return json(401,'Assinatura inválida.');
+   if(status==='invalid')return json(422,'Confira os dados do pedido.');
+   if(['ignored','recorded','duplicate','restricted'].includes(status))
+    return Response.json({status},{headers:{...securityHeaders,'Cache-Control':'no-store'}});
+  }
+ }catch{}
+ return json(503,'Tente novamente.');
 }
 export function createRumoWorker(makeAuthHandler,protectedHtml=''){return {
  async fetch(request,env){
   const path=new URL(request.url).pathname.replace(/\/$/,'')||'/';
+  if(path==='/api/kiwify/webhook')return kiwifyWebhook(request,env);
   if(path==='/app'){
    if(!['GET','HEAD'].includes(request.method))return json(405,'Método não permitido.');
    const origin=new URL(request.url).origin;
