@@ -12,12 +12,13 @@ function page(name){
  if(!html.includes('</body>'))throw Error('Fim de página ausente em '+name);
  return html.replace('</body>',()=>cookies+'</body>');
 }
-const paidHtml=page('index.html').replaceAll('/.netlify/functions/auth','/api/auth');
-const worker=adapter+'\nconst authModule=(()=>{const exports={};\n'+auth+'\nreturn exports;})();\nconst protectedHtml='+JSON.stringify(paidHtml)+';\nexport default createRumoWorker(authModule.createAuthHandler,protectedHtml);\n';
 fs.mkdirSync(out,{recursive:true});
 // Limpa apenas a pasta gerada fixa do projeto, antes de copiar os arquivos públicos.
 for(const name of fs.readdirSync(out))fs.rmSync(path.join(out,name),{recursive:true,force:true});
 fs.cpSync(path.join(root,'public'),out,{recursive:true});
+const projects=require('../catalogo/gerar.cjs').gerar(out);
+const paidHtml=page('index.html').replace('const careerProjects={};',()=> 'const careerProjects='+JSON.stringify(projects)+';').replaceAll('/.netlify/functions/auth','/api/auth');
+const worker=adapter+'\nconst authModule=(()=>{const exports={};\n'+auth+'\nreturn exports;})();\nconst protectedHtml='+JSON.stringify(paidHtml)+';\nexport default createRumoWorker(authModule.createAuthHandler,protectedHtml);\n';
 const html=page('storefront.html');
 fs.writeFileSync(path.join(out,'index.html'),html.replaceAll('/.netlify/functions/auth','/api/auth'));
 fs.writeFileSync(path.join(out,'_worker.js'),worker);
