@@ -47,13 +47,13 @@ async function handleAuth(event,env){
    const s=await session();return s?reply(200,{user:userInfo(s.user)},s.cookies):reply(401,{error:'Entre na sua conta para continuar.'},clear());
   }
   if(b.action==='license'){
-   if(!['status','start','create','report','orders','approve','reject'].includes(b.operation)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Solicitação inválida.'});
+   if(!['status','start','orders','approve','reject','sales'].includes(b.operation)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Solicitação inválida.'});
    const s=await session();if(!s)return reply(401,{error:'Entre na sua conta para continuar.'},clear());
    const owner=[
     ['4793e6e8-40b6-4bb1-be3d-eb0366433ac2','felipebmoreno@icloud.com'],
     ['c81df282-f2a2-43c8-bc27-8e27aa1d740e','asafe.baptistelli1@gmail.com']
    ].some(([id,email])=>s.user.id===id&&s.user.email?.toLowerCase()===email);
-   if(['orders','approve','reject'].includes(b.operation)&&!owner)return reply(403,{error:'Acesso exclusivo à administração.'},s.cookies);
+   if(['orders','approve','reject','sales'].includes(b.operation)&&!owner)return reply(403,{error:'Acesso exclusivo à administração.'},s.cookies);
    const res=await fetch(base.replace(/\/$/,'')+'/rest/v1/rpc/rumo_license',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+s.token,'Content-Type':'application/json'},body:JSON.stringify({p_action:b.operation,p_data:b.data}),signal:AbortSignal.timeout(10000)});
    const data=await res.json().catch(()=>null);
    if(!res.ok){const denied=res.status===403||data?.code==='42501';return reply(denied?403:res.status>=500?503:400,{error:denied?'Acesso não autorizado. Entre novamente.':data?.code==='P0001'&&typeof data.message==='string'?data.message:'Não foi possível concluir. Confira os dados e tente novamente.'},s.cookies);}
@@ -92,6 +92,26 @@ async function handleAuth(event,env){
   }
   const email=typeof b.email==='string'?b.email.trim():'';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return reply(400,{error:'Digite um e-mail válido.'});
+  if(b.action==='purchaseCode'||b.action==='purchaseLink'){
+   const current=await session();
+   if(!current)return reply(401,{error:'Entre na conta que vai receber o acesso.'});
+   if(b.action==='purchaseCode'){
+    const result=await api('otp',{email,create_user:true});
+    if(!result.ok)return failure(result);
+    return reply(200,{message:'Confira o código no e-mail da compra.'},current.cookies);
+   }
+   if(!/^\d{6}$/.test(b.code||''))return reply(400,{error:'Informe os seis números do código.'});
+   const proof=await api('verify',{email,token:b.code,type:'email'});
+   if(!proof.ok||!verified(proof.data.user)||!proof.data.access_token)return failure(proof);
+   try{
+    const transfer=await fetch(base.replace(/\/$/,'')+'/rest/v1/rpc/rumo_link_purchase',{
+     method:'POST',headers:{apikey:key,Authorization:'Bearer '+proof.data.access_token,'Content-Type':'application/json'},
+     body:JSON.stringify({destination:current.user.id}),signal:AbortSignal.timeout(10000)
+    });
+    if(!transfer.ok||await transfer.json()!==true)return reply(409,{error:'Nenhuma compra aprovada disponível para este vínculo.'},current.cookies);
+    return reply(200,{message:'Compra vinculada à sua conta.'},current.cookies);
+   }finally{await api('logout?scope=local',{},proof.data.access_token);}
+  }
   if(['signup','login'].includes(b.action)){
    if(typeof b.password!=='string'||b.password.length>128||b.password.length<(b.action==='signup'?10:1))return reply(400,{error:'Confira sua senha. No cadastro, use pelo menos 10 caracteres.'});
    const r=await api(b.action==='signup'?'signup':'token?grant_type=password',{email,password:b.password});
