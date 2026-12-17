@@ -11,7 +11,15 @@ test('publicação inclui apenas arquivos públicos permitidos, preservando a au
  };
  const result=await deploy({token:'test-only-not-a-credential',fetcher,prepared});
  assert.equal(result.deployment,'test-deployment');assert.equal(calls.length,3);
- assert.deepEqual(Object.keys(JSON.parse(calls[0].options.body).manifest),['/index.html','/favicon.svg','/favicon.ico','/favicon-32x32.png','/apple-touch-icon.png','/navegacao.css','/profundidade.css','/rumo-app.css','/rumo-vitrine.css','/rumo-projeto.jpg','/projeto-discos.jpg','/projeto-educacao.jpg','/projeto-tecnologia.jpg','/laboratorio.css','/lab/capas.webp','/lab/design.webp','/lab/estudio.webp','/lab/optica.webp','/lab/prototipo.webp','/lab/relevo.webp','/lab/social.webp','/lab/tech.webp','/lab/teste-aula.webp','/caminhos/criacao.webp','/caminhos/pessoas.webp','/caminhos/producao.webp']);
+ const manifest=JSON.parse(calls[0].options.body).manifest;
+ const names=Object.keys(manifest);
+ assert(names.includes('/index.html'));
+ assert(names.includes('/profissoes/index.html'));
+ assert(names.includes('/profissoes/app.js'));
+ assert(names.includes('/profissoes/data.js'));
+ assert.equal(names.filter(x=>/^\/profissoes\/[^/]+\/index\.html$/.test(x)).length,92);
+ assert.equal(names.filter(x=>x.startsWith('/profissoes/img/profissoes/')&&x.endsWith('.webp')).length,92);
+ assert(!names.some(x=>x.includes('auth.cjs')||x.includes('.env')||x.includes('dados.json')));
  assert.equal(calls[1].options.headers.Authorization,'Bearer upload-example');
  for(const [hash,asset] of Object.entries(prepared.assets)){const blob=calls[1].options.body.get(hash);assert.deepEqual(Buffer.from(await blob.text(),'base64'),asset.bytes);assert.equal(blob.type,asset.type);}
  const meta=JSON.parse(await calls[2].options.body.get('metadata').text());

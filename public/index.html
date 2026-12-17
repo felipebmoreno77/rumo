@@ -2452,7 +2452,7 @@ function startCareer(slug){
 }
 function careerSummary(){
  const days=routineState[activeRoute].days.slice(0,7);
- const entry=Object.entries(careerProjects).find(([,p])=>p.k===activeRoute&&days[0].taskSnapshot?.[0].startsWith(p.name+' · '));
+ const entry=Object.entries(careerProjects).find(([,p])=>p.k===activeRoute&&[p.name,p.legacyName].filter(Boolean).some(name=>days[0].taskSnapshot?.[0].startsWith(name+' · ')));
  if(!entry)return '';
  const [slug,p]=entry;
  const summary=p.name+' · '+routineCount(activeRoute,7)+' de 7 dias registrados. Projeto: '+p.days[0][1].split('. ')[0]+'. https://rumolearn.com.br/profissoes/'+slug+'/';
