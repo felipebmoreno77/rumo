@@ -2,7 +2,7 @@ const {JSDOM}=require('../../auth-test-deps/node_modules/jsdom');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const html=fs.readFileSync(__dirname+'/../public/storefront.html','utf8');
 const pause=()=>new Promise(resolve=>setTimeout(resolve,100));
-async function boot(state='expired',url='https://rumo.example/?comprar=1'){
+async function boot(state='expired',url='https://rumo.example/?comprar=1',checkoutOpen=true){
  const calls=[];
  const dom=new JSDOM(html.replace('location.assign(nextUrl)','window.nextApp=nextUrl'),{
   url,runScripts:'dangerously',pretendToBeVisual:true,beforeParse(w){
@@ -10,7 +10,7 @@ async function boot(state='expired',url='https://rumo.example/?comprar=1'){
    w.fetch=async(_url,options)=>{
     const body=JSON.parse(options.body);calls.push(body);
     if(body.action==='session')return {ok:true,json:async()=>({user:{id:'buyer',email:'buyer@example.com'}})};
-    if(body.action==='license')return {ok:true,json:async()=>({state,allowed:['trial','ready','admin','lifetime'].includes(state),amountCents:1990})};
+    if(body.action==='license')return {ok:true,json:async()=>({state,allowed:['trial','ready','admin','lifetime'].includes(state),amountCents:1990,checkoutOpen,checkoutPilot:true,checkoutAmountCents:590,checkoutUrl:checkoutOpen?'https://pay.kiwify.com.br/lbGVFFh':null})};
     if(body.action==='purchaseCode'||body.action==='purchaseLink')return {ok:true,json:async()=>({message:'Confira seu e-mail.'})};
     throw Error('Unexpected request: '+body.action);
    };
@@ -24,6 +24,7 @@ async function boot(state='expired',url='https://rumo.example/?comprar=1'){
   const pay=document.querySelector('#kiwify-pay');assert(pay);
   assert.equal(pay.textContent.trim(),'Pagar →');
   assert.equal(pay.href,'https://pay.kiwify.com.br/lbGVFFh');
+  assert.match(document.querySelector('.lp-page').textContent,/Kiwify cobrará R\$ 5,90/);
   assert.match(document.querySelector('.lp-price').textContent,/19,90/);
   assert(!document.querySelector('#lp-copy'));
   assert(!document.querySelector('[data-license-action=create]'));
@@ -35,6 +36,10 @@ async function boot(state='expired',url='https://rumo.example/?comprar=1'){
  }
  const paid=await boot('lifetime');assert(!paid.document.querySelector('#kiwify-pay'));assert(paid.document.querySelector('[data-license-action=enter]'));paid.dom.window.close();
  const admin=await boot('admin');assert(!admin.document.querySelector('#kiwify-pay'));admin.dom.window.close();
+ const visitor=await boot('expired','https://rumo.example/?comprar=1',false);
+ assert(!visitor.document.querySelector('#kiwify-pay'));
+ assert(visitor.document.querySelector('button[disabled]').textContent.includes('Pagar'));
+ visitor.dom.window.close();
  const link=await boot();const form=link.document.querySelector('#purchase-link');
  form.elements.namedItem('purchaseEmail').value='buyer2@example.com';
  form.querySelector('[value=send]').click();await pause();

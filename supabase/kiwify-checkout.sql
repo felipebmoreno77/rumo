@@ -24,7 +24,7 @@ grant execute on function public.rumo_link_purchase(uuid) to authenticated;
 -- O checkout antigo deixa de criar novos pedidos Pix manuais.
 create or replace function rumo_private.license(p_action text,p_data jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $fn$
-declare result jsonb; uid uuid:=auth.uid(); paid timestamptz; hashed bytea;
+declare result jsonb; uid uuid:=auth.uid(); paid timestamptz; hashed bytea; checkout_open boolean; checkout_cents integer; pilot boolean;
 begin
  if p_action in ('create','report') then raise exception 'Novas compras são feitas pela Kiwify.';end if;
  if p_action in ('status','start') then
@@ -32,13 +32,17 @@ begin
   if result->>'state' not in ('admin','lifetime') then
    select extensions.digest(lower(u.email),'sha256') into hashed from auth.users u
     where u.id=uid and u.email_confirmed_at is not null and u.deleted_at is null;
+   select c.amount_cents,c.test_only,(not c.test_only or c.test_email_hash=hashed)
+    into checkout_cents,pilot,checkout_open from rumo_billing.config c where c.singleton;
    update rumo_billing.sales set account_id=uid where account_id is null and state='paid' and email_hash=hashed;
    select min(paid_at) into paid from rumo_billing.sales where account_id=uid and state='paid';
    if paid is not null then
     return (result - 'pix' - 'order') || jsonb_build_object('allowed',true,'state','lifetime','lifetimeAt',paid);
    end if;
   end if;
-  if p_action='status' then return result - 'pix';end if;
+  if p_action='status' then return (result - 'pix') || jsonb_build_object(
+   'checkoutOpen',coalesce(checkout_open,false),'checkoutAmountCents',checkout_cents,
+   'checkoutPilot',coalesce(pilot,false),'checkoutUrl',case when checkout_open then 'https://pay.kiwify.com.br/lbGVFFh' end);end if;
  end if;
  return rumo_private.license_manual(p_action,p_data);
 end $fn$;
