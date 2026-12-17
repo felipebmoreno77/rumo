@@ -19,6 +19,24 @@ async function readSmallBody(request,limit=4096){
  return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(body);
 }
 // O HMAC é verificado no Supabase com o token do Vault. O corpo não pode ser reserializado.
+async function sendPurchaseInstructions(event,env){
+ const id=event.order_id.toLowerCase();
+ const message=await fetch('https://api.resend.com/emails',{
+  method:'POST',headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'rumo-acesso-'+id},
+  body:JSON.stringify({from:env.RUMO_EMAIL_FROM,to:event.Customer.email.trim(),subject:'Seu acesso ao Rumo está disponível',
+   text:'Sua compra foi aprovada. Abra https://rumolearn.com.br/?entrar=1 e entre ou crie uma conta com o e-mail usado na compra. Confirme o endereço para acessar. Se sua conta usa outro e-mail, entre nela e abra Meu acesso → Já paguei, vincular meu acesso. O código será enviado ao e-mail da compra.'}),
+  signal:AbortSignal.timeout(10000)
+ });
+ if(!message.ok)throw Error('Envio pendente.');
+ const encoder=new TextEncoder();
+ const key=await crypto.subtle.importKey('raw',encoder.encode(env.RUMO_RECEIPT_ACK),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const bytes=new Uint8Array(await crypto.subtle.sign('HMAC',key,encoder.encode(id)));
+ const proof=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+ const ack=await fetch(new URL('/rest/v1/rpc/rumo_receipt_sent',env.SUPABASE_URL),{
+  method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({oid:id,proof}),signal:AbortSignal.timeout(10000)
+ });
+ if(!ack.ok||await ack.json()!==true)throw Error('Confirmação pendente.');
+}
 async function kiwifyWebhook(request,env){
  const url=new URL(request.url);
  if(request.method!=='POST')return json(405,'Use POST.');
@@ -35,6 +53,7 @@ async function kiwifyWebhook(request,env){
   });
   if(res.ok){
    const status=await res.json();
+   if(status==='notify'){await sendPurchaseInstructions(JSON.parse(raw),env);return Response.json({status:'recorded'});}
    if(status==='unauthorized')return json(401,'Assinatura inválida.');
    if(status==='invalid')return json(422,'Confira os dados do pedido.');
    if(['ignored','recorded','duplicate','restricted'].includes(status))
