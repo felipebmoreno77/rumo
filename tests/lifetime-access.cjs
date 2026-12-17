@@ -1,23 +1,36 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
-const {createAuthHandler,pixPayload}=require('../netlify/functions/auth.cjs');
+const {createAuthHandler}=require('../netlify/functions/auth.cjs');
 const env={APP_ORIGIN:'https://rumo.example',SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'test-public'};
 const handler=createAuthHandler(env),user={id:'buyer',email:'buyer@example.com',email_confirmed_at:'today'};
-const call=(operation,data={})=>handler({httpMethod:'POST',headers:{origin:env.APP_ORIGIN,'content-type':'application/json',cookie:'__Host-rumo-access=test-access'},body:JSON.stringify({action:'license',operation,data})});
-// Payload lido do QR Code gerado no app do banco, independente do gerador do Rumo.
-const bankPayload='00020101021126580014br.gov.bcb.pix01360fa5908f-a977-4422-8ef4-f832ed3394ba520400005303986540519.905802BR5915FELIPE B MORENO6007ATIBAIA62070503***6304009A';
-test('reproduz integralmente o QR Code de R$ 19,90 gerado pelo Inter, inclusive CRC com zeros à esquerda',()=>{
- assert.equal(pixPayload({key:'0fa5908f-a977-4422-8ef4-f832ed3394ba',recipient:'FELIPE B MORENO',city:'ATIBAIA',reference:'***'},1990),bankPayload);
+const call=body=>handler({httpMethod:'POST',headers:{origin:env.APP_ORIGIN,'content-type':'application/json',cookie:'__Host-rumo-access=test-access'},body:JSON.stringify(body)});
+test('não inicia novo Pix manual e mantém aprovação restrita à administração',async()=>{
+ let rpc=0;global.fetch=async url=>{if(url.includes('/rest/'))rpc++;return Response.json(user)};
+ for(const operation of ['create','report'])assert.equal((await call({action:'license',operation,data:{}})).statusCode,400);
+ assert.equal((await call({action:'license',operation:'approve',data:{}})).statusCode,403);
+ assert.equal(rpc,0);
 });
-test('recusa campos que poderiam produzir um código Pix truncado ou ambíguo',()=>{
- const pix={key:'0fa5908f-a977-4422-8ef4-f832ed3394ba',recipient:'FELIPE B MORENO'};
- assert.throws(()=>pixPayload({...pix,key:pix.key+'\n'},1990));
- assert.throws(()=>pixPayload({...pix,reference:'RUMO-INVALIDO'},1990));
- assert.throws(()=>pixPayload(pix,19.9));
+test('consulta não entrega código Pix legado ao cliente',async()=>{
+ global.fetch=async(url,opts)=>url.includes('/rest/')?Response.json({state:'trial',allowed:true,pix:{payload:'legacy-pix-code'}}):Response.json(user);
+ const r=await call({action:'license',operation:'status',data:{}});
+ assert.equal(r.statusCode,200);assert.equal(JSON.parse(r.body).pix,undefined);
 });
-test('Pix tem valor, destinatário, referência e CRC válidos',()=>{
- const pix={key:'0fa5908f-a977-4422-8ef4-f832ed3394ba',recipient:'Felipe Barbanera Moreno',reference:'RUMO12345678901234567890'};
- const s=pixPayload(pix,1990);assert(s.startsWith('000201'));assert(s.includes('540519.90'));assert(s.includes(pix.key));assert(s.includes(pix.reference));assert(s.endsWith('6304'+s.slice(-4)));
- let crc=65535;for(const b of Buffer.from(s.slice(0,-4))){crc^=b<<8;for(let i=0;i<8;i++)crc=crc&32768?((crc<<1)^4129)&65535:(crc<<1)&65535;}assert.equal(s.slice(-4),crc.toString(16).toUpperCase().padStart(4,'0'));
+test('vínculo exige código do e-mail da compra e não libera por digitar endereço',async()=>{
+ const requests=[];
+ global.fetch=async(url,opts)=>{
+  requests.push({url,body:opts?.body&&JSON.parse(opts.body)});
+  if(url.endsWith('/auth/v1/user'))return Response.json(user);
+  if(url.endsWith('/auth/v1/otp'))return Response.json({});
+  if(url.endsWith('/auth/v1/verify'))return Response.json({user:{...user,email:'purchase@example.com'},access_token:'verified-otp'});
+  if(url.includes('/rest/v1/rpc/rumo_link_purchase')){assert.equal(opts.headers.Authorization,'Bearer verified-otp');return Response.json(true)}
+  return Response.json({});
+ };
+ const send=await call({action:'purchaseCode',email:'purchase@example.com'});
+ assert.equal(send.statusCode,200);
+ assert.equal(requests.find(r=>r.url.endsWith('/auth/v1/otp')).body.create_user,false);
+ assert(!requests.some(r=>r.url.includes('rumo_link_purchase')));
+ const invalid=await call({action:'purchaseLink',email:'purchase@example.com',code:'123'});
+ assert.equal(invalid.statusCode,400);
+ const link=await call({action:'purchaseLink',email:'purchase@example.com',code:'123456'});
+ assert.equal(link.statusCode,200);
+ assert(requests.some(r=>r.url.includes('rumo_link_purchase')));
 });
-test('cliente não pode aprovar pagamento mesmo forjando email e preço',async()=>{let rpc=0;global.fetch=async url=>{if(url.includes('/rest/'))rpc++;return Response.json(user)};const r=await call('approve',{confirmed:true,email:'felipebmoreno@icloud.com',amountCents:1});assert.equal(r.statusCode,403);assert.equal(rpc,0);});
-test('a consulta usa a sessão no servidor, preserva o protocolo local e entrega o modelo do Inter sem tokens',async()=>{global.fetch=async(url,opts)=>{if(url.includes('/rest/')){assert.equal(opts.headers.Authorization,'Bearer test-access');return Response.json({state:'trial',allowed:true,order:{amountCents:1990},pix:{key:'0fa5908f-a977-4422-8ef4-f832ed3394ba',recipient:'Felipe Barbanera Moreno',reference:'RUMO12345678901234567890'}})}return Response.json(user)};const r=await call('status');assert.equal(r.statusCode,200);const d=JSON.parse(r.body);assert.equal(d.pix.payload,bankPayload);assert.equal(d.pix.reference,'RUMO12345678901234567890');assert.equal(d.pix.payloadReference,'***');assert(!r.body.includes('test-access'));});
