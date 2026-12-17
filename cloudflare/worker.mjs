@@ -21,13 +21,18 @@ async function readSmallBody(request,limit=4096){
 // O HMAC é verificado no Supabase com o token do Vault. O corpo não pode ser reserializado.
 async function kiwifyWebhook(request,env){
  const url=new URL(request.url);
- if(request.method!=='POST')return json(405,'Use POST.');
- if(![env.APP_ORIGIN,env.APP_ADDITIONAL_ORIGIN].includes(url.origin))return json(403,'Domínio inválido.');
+ const audited=(status,outcome,message)=>{
+  // Nunca registrar URL, assinatura, corpo, e-mail ou identificadores do comprador.
+  console.info('rumo.kiwify.webhook',JSON.stringify({outcome,httpStatus:status}));
+  return message===undefined?Response.json({status:outcome},{headers:{...securityHeaders,'Cache-Control':'no-store'}}):json(status,message);
+ };
+ if(request.method!=='POST')return audited(405,'method_rejected','Use POST.');
+ if(![env.APP_ORIGIN,env.APP_ADDITIONAL_ORIGIN].includes(url.origin))return audited(403,'origin_rejected','Domínio inválido.');
  const signatures=url.searchParams.getAll('signature');
- if(signatures.length!==1||!/^[0-9a-f]{40}$/.test(signatures[0]))return json(401,'Assinatura inválida.');
- if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return json(415,'Envie JSON.');
+ if(signatures.length!==1||!/^[0-9a-f]{40}$/.test(signatures[0]))return audited(401,'signature_rejected','Assinatura inválida.');
+ if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return audited(415,'content_type_rejected','Envie JSON.');
  let raw;
- try{raw=await readSmallBody(request,65536);}catch(e){return json(e instanceof RangeError?413:400,'Corpo inválido.');}
+ try{raw=await readSmallBody(request,65536);}catch(e){return audited(e instanceof RangeError?413:400,'body_rejected','Corpo inválido.');}
  try{
   const res=await fetch(new URL('/rest/v1/rpc/rumo_kiwify',env.SUPABASE_URL),{
    method:'POST',headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},
@@ -35,13 +40,14 @@ async function kiwifyWebhook(request,env){
   });
   if(res.ok){
    const status=await res.json();
-   if(status==='unauthorized')return json(401,'Assinatura inválida.');
-   if(status==='invalid')return json(422,'Confira os dados do pedido.');
+   if(status==='unauthorized')return audited(401,status,'Assinatura inválida.');
+   if(status==='invalid')return audited(422,status,'Confira os dados do pedido.');
    if(['ignored','recorded','duplicate','restricted'].includes(status))
-    return Response.json({status},{headers:{...securityHeaders,'Cache-Control':'no-store'}});
+    return audited(200,status);
+   if(status==='unconfigured')return audited(503,status,'Integração de pagamento indisponível.');
   }
- }catch{}
- return json(503,'Tente novamente.');
+ }catch{return audited(503,'upstream_error','Tente novamente.');}
+ return audited(503,'upstream_error','Tente novamente.');
 }
 export function createRumoWorker(makeAuthHandler,protectedHtml=''){return {
  async fetch(request,env){
