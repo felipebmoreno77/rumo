@@ -35,7 +35,7 @@ declare
 begin
  if p_raw is null or octet_length(p_raw)>65536 or p_signature is null or p_signature !~ '^[0-9a-f]{40}$' then return 'unauthorized'; end if;
  select decrypted_secret into secret from vault.decrypted_secrets where name='rumo_kiwify_webhook';
- if coalesce(length(secret),0)<16 then return 'unconfigured'; end if;
+ if secret is null or secret='' then return 'unconfigured'; end if;
  expected:=extensions.hmac(convert_to(p_raw,'UTF8'),convert_to(secret,'UTF8'),'sha1');
  -- Compare MACs blinded with a fresh random key to avoid prefix timing leakage.
  nonce:=extensions.gen_random_bytes(32);
