@@ -1,15 +1,6 @@
 'use strict';
 const cookie=(name,value,age)=>name+'='+encodeURIComponent(value)+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+age;
 const clear=()=>[cookie('__Host-rumo-access','',0),cookie('__Host-rumo-refresh','',0)];
-function pixPayload(pix,amountCents){
- const tlv=(id,value)=>{if(typeof value!=='string'||!value.length||value.length>99||!/^[\x20-\x7e]+$/.test(value))throw new Error('Campo Pix inválido.');return id+String(value.length).padStart(2,'0')+value;};
- const clean=(value,max)=>String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 ]/g,'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,max);
- const name=clean(pix.recipient,25),city=clean(pix.city||'ATIBAIA',15),reference=pix.reference||'***';
- if(!Number.isSafeInteger(amountCents)||amountCents<=0||typeof pix.key!=='string'||pix.key.length>77||!(reference==='***'||/^[A-Za-z0-9]{1,25}$/.test(reference)))throw new Error('Dados Pix inválidos.');
- let body='000201010211'+tlv('26',tlv('00','br.gov.bcb.pix')+tlv('01',pix.key))+'520400005303986'+tlv('54',(amountCents/100).toFixed(2))+'5802BR'+tlv('59',name)+tlv('60',city)+tlv('62',tlv('05',reference))+'6304';
- let crc=0xffff;for(let i=0;i<body.length;i++){crc^=body.charCodeAt(i)<<8;for(let j=0;j<8;j++)crc=((crc<<1)^((crc&0x8000)?0x1021:0))&0xffff;}
- return body+crc.toString(16).toUpperCase().padStart(4,'0');
-}
 async function handleAuth(event,env){
  const headers={'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
  const reply=(statusCode,data,cookies=[])=>({statusCode,headers,multiValueHeaders:{'Set-Cookie':cookies},body:JSON.stringify(data)});
@@ -47,22 +38,18 @@ async function handleAuth(event,env){
    const s=await session();return s?reply(200,{user:userInfo(s.user)},s.cookies):reply(401,{error:'Entre na sua conta para continuar.'},clear());
   }
   if(b.action==='license'){
-   if(!['status','start','create','report','orders','approve','reject'].includes(b.operation)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Solicitação inválida.'});
+   if(!['status','start','orders','approve','reject','sales'].includes(b.operation)||!b.data||typeof b.data!=='object'||Array.isArray(b.data))return reply(400,{error:'Solicitação inválida.'});
    const s=await session();if(!s)return reply(401,{error:'Entre na sua conta para continuar.'},clear());
    const owner=[
     ['4793e6e8-40b6-4bb1-be3d-eb0366433ac2','felipebmoreno@icloud.com'],
     ['c81df282-f2a2-43c8-bc27-8e27aa1d740e','asafe.baptistelli1@gmail.com']
    ].some(([id,email])=>s.user.id===id&&s.user.email?.toLowerCase()===email);
-   if(['orders','approve','reject'].includes(b.operation)&&!owner)return reply(403,{error:'Acesso exclusivo à administração.'},s.cookies);
+   if(['orders','approve','reject','sales'].includes(b.operation)&&!owner)return reply(403,{error:'Acesso exclusivo à administração.'},s.cookies);
    const res=await fetch(base.replace(/\/$/,'')+'/rest/v1/rpc/rumo_license',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+s.token,'Content-Type':'application/json'},body:JSON.stringify({p_action:b.operation,p_data:b.data}),signal:AbortSignal.timeout(10000)});
    const data=await res.json().catch(()=>null);
    if(!res.ok){const denied=res.status===403||data?.code==='42501';return reply(denied?403:res.status>=500?503:400,{error:denied?'Acesso não autorizado. Entre novamente.':data?.code==='P0001'&&typeof data.message==='string'?data.message:'Não foi possível concluir. Confira os dados e tente novamente.'},s.cookies);}
-   if(data?.pix&&data.order?.amountCents){
-    // Perfil do QR estático gerado pelo Inter e fornecido pelo recebedor.
-    // A referência RUMO identifica o pedido no app; não é enviada ao banco.
-    data.pix.payload=pixPayload({...data.pix,recipient:'FELIPE B MORENO',city:'ATIBAIA',reference:'***'},data.order.amountCents);
-    data.pix.payloadReference='***';
-   }
+   // Pedidos manuais antigos permanecem no histórico, mas o Pix direto não é mais exibido.
+   if(data&&typeof data==='object')delete data.pix;
    return reply(200,data,s.cookies);
   }
   if(b.action==='portal'){
@@ -92,6 +79,26 @@ async function handleAuth(event,env){
   }
   const email=typeof b.email==='string'?b.email.trim():'';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return reply(400,{error:'Digite um e-mail válido.'});
+  if(b.action==='purchaseCode'||b.action==='purchaseLink'){
+   const current=await session();
+   if(!current)return reply(401,{error:'Entre na conta que vai receber o acesso.'});
+   if(b.action==='purchaseCode'){
+    const result=await api('otp',{email,create_user:false});
+    if(!result.ok)return failure(result);
+    return reply(200,{message:'Confira o código no e-mail da compra.'},current.cookies);
+   }
+   if(!/^\d{6}$/.test(b.code||''))return reply(400,{error:'Informe os seis números do código.'});
+   const proof=await api('verify',{email,token:b.code,type:'email'});
+   if(!proof.ok||!verified(proof.data.user)||!proof.data.access_token)return failure(proof);
+   try{
+    const transfer=await fetch(base.replace(/\/$/,'')+'/rest/v1/rpc/rumo_link_purchase',{
+     method:'POST',headers:{apikey:key,Authorization:'Bearer '+proof.data.access_token,'Content-Type':'application/json'},
+     body:JSON.stringify({destination:current.user.id}),signal:AbortSignal.timeout(10000)
+    });
+    if(!transfer.ok||await transfer.json()!==true)return reply(409,{error:'Nenhuma compra aprovada disponível para este vínculo.'},current.cookies);
+    return reply(200,{message:'Compra vinculada à sua conta.'},current.cookies);
+   }finally{await api('logout?scope=local',{},proof.data.access_token);}
+  }
   if(['signup','login'].includes(b.action)){
    if(typeof b.password!=='string'||b.password.length>128||b.password.length<(b.action==='signup'?10:1))return reply(400,{error:'Confira sua senha. No cadastro, use pelo menos 10 caracteres.'});
    const r=await api(b.action==='signup'?'signup':'token?grant_type=password',{email,password:b.password});
@@ -119,4 +126,3 @@ async function handleAuth(event,env){
 // A configuração é local à requisição. Nenhuma variável global é trocada entre contas/ambientes.
 exports.createAuthHandler=env=>event=>handleAuth(event,env||{});
 exports.handler=event=>handleAuth(event,process.env);
-exports.pixPayload=pixPayload;
