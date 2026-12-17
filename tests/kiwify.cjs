@@ -20,7 +20,7 @@ test('Kiwify preserva corpo assinado, limita tamanho e exige confirmação do ba
  const body='  {"nome":"João"}\n';
  assert.equal((await send(body)).status,401);
  assert.deepEqual(seen,{p_raw:body,p_signature:signature});
- for(const [value,status] of [['recorded',200],['duplicate',200],['restricted',200],['ignored',200],['invalid',422],[null,503]]){
+ for(const [value,status] of [['recorded',200],['duplicate',200],['restricted',200],['ignored',200],['invalid',422],['unconfigured',503],[null,503]]){
   result=value;assert.equal((await send()).status,status);
  }
 });
