@@ -10,7 +10,7 @@ async function boot(state='expired',url='https://rumo.example/?comprar=1',checko
    w.fetch=async(_url,options)=>{
     const body=JSON.parse(options.body);calls.push(body);
     if(body.action==='session')return {ok:true,json:async()=>({user:{id:'buyer',email:'buyer@example.com'}})};
-    if(body.action==='license')return {ok:true,json:async()=>({state,allowed:['trial','ready','admin','lifetime'].includes(state),amountCents:1990,checkoutOpen,checkoutPilot:true,checkoutAmountCents:590,checkoutUrl:checkoutOpen?'https://pay.kiwify.com.br/lbGVFFh':null})};
+    if(body.action==='license')return {ok:true,json:async()=>({state,allowed:['trial','ready','admin','lifetime'].includes(state),amountCents:1990,checkoutOpen,checkoutPilot:false,checkoutAmountCents:590,checkoutUrl:checkoutOpen?'https://pay.kiwify.com.br/lbGVFFh':null})};
     if(body.action==='purchaseCode'||body.action==='purchaseLink')return {ok:true,json:async()=>({message:'Confira seu e-mail.'})};
     throw Error('Unexpected request: '+body.action);
    };

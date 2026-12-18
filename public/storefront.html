@@ -1603,7 +1603,7 @@ async function enterApp(next='home'){
 function checkoutView(){
  const state=license?.state,paid=['admin','lifetime'].includes(state),canEnter=paid||['trial','ready'].includes(state);
  const checkoutUrl=typeof license?.checkoutUrl==='string'&&/^https:\/\/pay\.kiwify\.com\.br\/[A-Za-z0-9]+$/.test(license.checkoutUrl)?license.checkoutUrl:null;
- const checkoutOpen=license?.checkoutOpen===true&&!!checkoutUrl,pilot=license?.checkoutPilot===true;
+ const checkoutOpen=license?.checkoutOpen===true&&!!checkoutUrl,pilot=license?.checkoutPilot===true||(Number.isInteger(license?.checkoutAmountCents)&&license.checkoutAmountCents!==1990);
  if(!license)return `<section class="lp-page"><button class="rp-home-back" data-act="home">← Voltar ao início</button><div class="lp-head"><h1>Verificando seu acesso…</h1><p>Confira sua conta antes de iniciar uma nova compra.</p></div>${error?`<div class="lp-error" role="alert">${esc(error)}</div>`:''}<button class="rp-button rp-secondary" data-license-action="refresh">Tentar novamente</button></section>`;
  return `<section class="lp-page"><div class="lp-nav"><button class="rp-home-back" data-act="home">← Voltar ao início</button><div class="lp-account"><span>Conta conectada</span><strong>${esc(authUser?.email||'')}</strong></div></div>
  <div class="lp-head"><span class="lp-label">RUMO · ACESSO VITALÍCIO</span><h1>${paid?'Seu Rumo.<br><em>Acesso liberado.</em>':'Sua jornada continua.<br><em>Do seu jeito.</em>'}</h1><p>${paid?'Seu acesso já está disponível. Entre para continuar seus caminhos e projetos.':'Experimente por 24 horas ou escolha o acesso vitalício. O pagamento é feito no checkout seguro da Kiwify.'}</p></div>
