@@ -14,6 +14,7 @@ function prepare(){
   ['profissoes/index.html','text/html; charset=utf-8'],
   ['profissoes/catalogo.css','text/css'],
   ['profissoes/app.js','text/javascript'],
+  ['profissoes/menu.js','text/javascript'],
   ['profissoes/data.js','text/javascript'],
   ...require('../catalogo/gerar.cjs').careers.map(({slug})=>['profissoes/'+slug+'/index.html','text/html; charset=utf-8']),
   ...fs.readdirSync(path.join(dir,'profissoes/img')).filter(name=>name.endsWith('.webp')).map(name=>['profissoes/img/'+name,'image/webp']),

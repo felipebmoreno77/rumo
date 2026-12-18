@@ -16,6 +16,7 @@ test('publicação inclui apenas arquivos públicos permitidos, preservando a au
  assert(names.includes('/index.html'));
  assert(names.includes('/profissoes/index.html'));
  assert(names.includes('/profissoes/app.js'));
+ assert(names.includes('/profissoes/menu.js'));
  assert(names.includes('/profissoes/data.js'));
  assert.equal(names.filter(x=>/^\/profissoes\/[^/]+\/index\.html$/.test(x)).length,92);
  assert.equal(names.filter(x=>x.startsWith('/profissoes/img/profissoes/')&&x.endsWith('.webp')).length,92);
