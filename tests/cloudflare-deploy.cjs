@@ -25,6 +25,7 @@ test('publicação inclui apenas arquivos públicos permitidos, preservando a au
  for(const [hash,asset] of Object.entries(prepared.assets)){const blob=calls[1].options.body.get(hash);assert.deepEqual(Buffer.from(await blob.text(),'base64'),asset.bytes);assert.equal(blob.type,asset.type);}
  const meta=JSON.parse(await calls[2].options.body.get('metadata').text());
  assert.equal(meta.assets.jwt,'completion-example');assert.equal(meta.assets.config.not_found_handling,'none');
+ assert.equal(meta.assets.config.run_worker_first,true);
  assert.deepEqual(meta.bindings.filter(x=>x.type==='inherit').map(x=>x.name),['APP_ORIGIN','APP_ADDITIONAL_ORIGIN','SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY']);
  assert(!JSON.stringify(meta).includes('test-only-not-a-credential'));
  assert(calls[2].url.endsWith('?bindings_inherit=strict'));

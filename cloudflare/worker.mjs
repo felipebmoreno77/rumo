@@ -7,6 +7,17 @@ const securityHeaders={
  'Strict-Transport-Security':'max-age=31536000'
 };
 function json(status,error){return new Response(JSON.stringify({error}),{status,headers:{...securityHeaders,'Content-Type':'application/json','Cache-Control':'no-store'}})}
+function staticContentType(path){
+ if(path==='/'||path.endsWith('.html')||!path.split('/').pop().includes('.'))return 'text/html; charset=utf-8';
+ if(path.endsWith('.css'))return 'text/css; charset=utf-8';
+ if(path.endsWith('.js'))return 'text/javascript; charset=utf-8';
+ if(path.endsWith('.svg'))return 'image/svg+xml';
+ if(path.endsWith('.png'))return 'image/png';
+ if(path.endsWith('.jpg')||path.endsWith('.jpeg'))return 'image/jpeg';
+ if(path.endsWith('.webp'))return 'image/webp';
+ if(path.endsWith('.ico'))return 'image/x-icon';
+ return null;
+}
 async function readSmallBody(request,limit=4096){
  const length=Number(request.headers.get('content-length'));
  if(Number.isFinite(length)&&length>limit)throw new RangeError();
@@ -74,7 +85,12 @@ export function createRumoWorker(makeAuthHandler,protectedHtml=''){return {
   if(!['/api/auth','/.netlify/functions/auth'].includes(path)){
    if(api)return json(404,'Recurso não encontrado.');
    if(!env.ASSETS?.fetch)return json(503,'O aplicativo está aguardando a publicação dos arquivos.');
-   return env.ASSETS.fetch(request);
+   const asset=await env.ASSETS.fetch(request);
+   const type=asset.ok?staticContentType(path):null;
+   if(!type)return asset;
+   const headers=new Headers(asset.headers);
+   headers.set('Content-Type',type);
+   return new Response(request.method==='HEAD'?null:asset.body,{status:asset.status,statusText:asset.statusText,headers});
   }
   if(request.method!=='POST')return json(405,'Método não permitido.');
   if(!env.APP_ORIGIN)return json(503,'O login ainda não foi conectado. Tente novamente depois.');
