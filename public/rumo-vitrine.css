@@ -252,6 +252,13 @@ html:has(#rumo-app-preview[data-screen="home"], #rumo-app-preview[data-screen="a
   background: #131715;
 }
 
+#rumo-app-preview .vitrine-access .vitrine-price-note {
+  display: block;
+  margin-top: .6rem;
+  color: var(--vitrine-muted);
+  font-size: .84rem;
+}
+
 #rumo-app-preview .vitrine :is(.vitrine-duo, .vitrine-access) button {
   flex-shrink: 0;
 }
