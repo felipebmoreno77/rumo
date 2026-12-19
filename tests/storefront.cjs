@@ -26,6 +26,8 @@ async function boot(state='expired',url='https://rumo.example/?comprar=1',checko
   assert.equal(pay.href,'https://pay.kiwify.com.br/lbGVFFh');
   assert.doesNotMatch(document.querySelector('.lp-page').textContent,/R\$ 5,90/);
   assert.match(document.querySelector('.lp-page').textContent,/recarregue a página, saia da conta e faça login novamente/);
+  assert.match(document.querySelector('.lp-page').textContent,/cartão em até 2 parcelas/);
+  assert.match(document.querySelector('.lp-page').textContent,/sem esperar a segunda fatura/);
   assert.match(document.querySelector('.lp-price').textContent,/49,90/);
   assert(!document.querySelector('#lp-copy'));
   assert(!document.querySelector('[data-license-action=create]'));
