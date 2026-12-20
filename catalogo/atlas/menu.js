@@ -19,7 +19,7 @@ document.addEventListener('keydown',event=>{
  if(menuPanel.hidden)return;
  if(event.key==='Escape')setMenuOpen(false);
  if(event.key==='Tab'){
-  const focusable=[...menuPanel.querySelectorAll('a,button')];
+  const focusable=[...menuPanel.querySelectorAll('a,button,summary')].filter(element=>element.tagName==='SUMMARY'||!element.closest('details:not([open])'));
   const first=focusable[0],last=focusable[focusable.length-1];
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}

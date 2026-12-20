@@ -17,6 +17,13 @@ for(const route of ['profissoes/index.html','profissoes/ia/index.html']){
  assert.equal(document.activeElement.id,'atlas-menu-close');
  assert.equal(panel.querySelector('a[href="/"]').textContent.includes('Tela inicial'),true);
  assert(panel.querySelector('a[href="/app"]'));
+ for(const href of ['/#how','/app#guide','/app#question','/app#results','/app#paths','/app#routines','/app#creations','/app#passport','/app#mentor','/app#settings','/app#support','/app#projects','/app#duo','/app#compare','/app#achievements','/app#next','/?comprar=1']){
+  assert(panel.querySelector(`a[href="${href}"]`),`Destino ausente: ${href}`);
+ }
+ const more=panel.querySelector('.menu-more summary');
+ more.focus();
+ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',bubbles:true}));
+ assert.equal(document.activeElement,document.querySelector('#atlas-menu-close'));
  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
  assert(panel.hidden);
  assert.equal(document.activeElement,button);
