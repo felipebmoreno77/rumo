@@ -2692,7 +2692,19 @@ function clearJourney(){
 async function acceptUser(user){
  if(!user||typeof user.id!=='string')throw new Error('Sessão inválida.');
  clearJourney();authUser=user;HOSTING_KEY='rumo.account.v1.'+user.id;
- await bootHostedApp();await checkAppLicense();if(appLicense?.allowed!==true)return;recordPortalEvent('visit');void checkPortalAccess();const intent=authIntent;authIntent=null;intent?.();
+ await bootHostedApp();await checkAppLicense();if(appLicense?.allowed!==true)return;recordPortalEvent('visit');void checkPortalAccess();const intent=authIntent;authIntent=null;if(intent)intent();else await openDestinationFromUrl();
+}
+async function openDestinationFromUrl(){
+ const params=new URLSearchParams(location.search);
+ const topic=params.get('tema');
+ if(topic&&Object.hasOwn(youthTopics,topic)){youth.topic=topic;interestFocus=youthTopics[topic].label;}
+ const career=params.get('profissao');
+ if(career&&Object.hasOwn(careerProjects,career)){startCareer(career);return;}
+ const destination=location.hash.slice(1);
+ if(destination==='admin'){await checkPortalAccess();if(portalAdmin){navigate('admin');void loadPortal();}return;}
+ if(destination==='paths'){upPanel='paths';navigate('upgrades');return;}
+ if(destination==='results'){navigate(complete()?'results':'question');return;}
+ if(['question','duo','mentor','guide','settings','routines','creations','passport','support','projects','compare','achievements','next'].includes(destination))navigate(destination);
 }
 root.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -2734,7 +2746,7 @@ root.addEventListener('submit',async e=>{
 });
 async function initAuth(){
  view='home';stage.innerHTML='<p role="status">Carregando seu Rumo…</p>';
- try{const r=await authCall('session');if(view!=='auth'){await acceptUser(r.user);if(appLicense?.allowed===true){const topic=new URLSearchParams(location.search).get('tema');if(topic&&Object.hasOwn(youthTopics,topic)){youth.topic=topic;interestFocus=youthTopics[topic].label;}const career=new URLSearchParams(location.search).get('profissao');if(career&&Object.hasOwn(careerProjects,career)){startCareer(career);return;}const destination=location.hash.slice(1);if(destination==='admin'){await checkPortalAccess();if(portalAdmin){navigate('admin');void loadPortal();}}else if(['question','duo','mentor','guide','settings'].includes(destination))navigate(destination);}}}catch{render(); /* Permite entrar novamente caso a sessão tenha expirado. */}
+ try{const r=await authCall('session');if(view!=='auth')await acceptUser(r.user)}catch{render(); /* Permite entrar novamente caso a sessão tenha expirado. */}
 }
 
 let authChecking=false;
