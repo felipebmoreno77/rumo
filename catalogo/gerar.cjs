@@ -16,7 +16,7 @@ const days=goal=>[
 const shell=title=>`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Rumo</title><meta name="description" content="Conheça profissões, referências de salário e projetos de sete dias no Rumo."><link rel="stylesheet" href="/profissoes/catalogo.css"></head><body>
 <header><div class="brand"><button id="atlas-menu-button" class="menu-button" type="button" aria-label="Abrir menu" aria-controls="atlas-menu" aria-expanded="false"><span aria-hidden="true"></span></button><a href="/" class="logo" aria-label="Rumo, página inicial">rumo<span>.</span></a></div><nav class="header-links" aria-label="Profissões"><a href="/profissoes/">Explorar</a><a href="/profissoes/#catalogo">Todas as profissões</a></nav></header>
 <button id="atlas-menu-shade" class="menu-shade" type="button" aria-label="Fechar menu" hidden></button><aside id="atlas-menu" class="menu-panel" role="dialog" aria-modal="true" aria-labelledby="atlas-menu-title" hidden><div class="menu-heading"><h2 id="atlas-menu-title">Menu</h2><button id="atlas-menu-close" class="menu-close" type="button" aria-label="Fechar menu">×</button></div><nav class="menu-links" aria-label="Navegação principal">
-<a href="/">Tela inicial<span>Voltar para o começo do Rumo</span></a>
+<a href="/app#home">Tela inicial<span>Voltar para o começo do Rumo</span></a>
 <a href="/app#guide">Guia do app<span>Por onde começar e o que fazer depois</span></a>
 <a href="/#how">Como funciona<span>Conheça os passos da exploração</span></a>
 <a href="/app">Explorar o Rumo<span>Seu passo de hoje e próximos caminhos</span></a>

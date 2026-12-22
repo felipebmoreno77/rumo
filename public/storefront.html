@@ -1603,6 +1603,14 @@ async function enterApp(next='home'){
  try{if(license?.allowed!==true)await loadLicense();if(license.state==='ready')license=await licenseApi('start');if(license.allowed===true){const career=new URLSearchParams(location.search).get('profissao');const nextUrl='/app'+(career?'?profissao='+encodeURIComponent(career):selectedTopic?'?tema='+encodeURIComponent(selectedTopic):'')+(next==='home'?'':'#'+next);location.assign(nextUrl);return;}navigate('checkout');}
  catch(e){error=e.message;view='checkout';}finally{busy=false;busyAction='';if(view==='checkout')render();}
 }
+function accessSummary(){
+ const state=license?.state;
+ if(state==='trial'){
+  const minutes=Math.max(0,Math.ceil((Date.parse(license.trialExpiresAt)-Date.parse(license.serverNow))/60000));
+  return Number.isFinite(minutes)?'Teste ativo · restam '+Math.floor(minutes/60)+' h e '+minutes%60+' min':'Teste de 24 horas ativo';
+ }
+ return ({ready:'Teste de 24 horas disponível',expired:'Seu teste de 24 horas terminou',admin:'Acesso liberado',lifetime:'Acesso vitalício liberado'})[state]||'Consulte a situação do seu acesso';
+}
 function checkoutView(){
  const state=license?.state,paid=['admin','lifetime'].includes(state),canEnter=paid||['trial','ready'].includes(state);
  const checkoutUrl=typeof license?.checkoutUrl==='string'&&/^https:\/\/pay\.kiwify\.com\.br\/[A-Za-z0-9]+$/.test(license.checkoutUrl)?license.checkoutUrl:null;
@@ -1614,7 +1622,7 @@ function checkoutView(){
  return `<section class="lp-page"><div class="lp-nav"><button class="rp-home-back" data-act="home">← Voltar ao início</button><div class="lp-account"><span>Conta conectada</span><strong>${esc(authUser?.email||'')}</strong></div></div>
  <div class="lp-head"><span class="lp-label">RUMO · ACESSO VITALÍCIO</span><h1>${paid?'Seu Rumo.<br><em>Acesso liberado.</em>':'Sua jornada continua.<br><em>Do seu jeito.</em>'}</h1><p>${paid?'Seu acesso já está disponível. Entre para continuar seus caminhos e projetos.':'Experimente por 24 horas ou escolha o acesso vitalício. O pagamento é feito no checkout seguro da Kiwify.'}</p></div>
  ${error?`<div class="lp-error" role="alert">${esc(error)}</div>`:''}
- <div class="lp-grid"><article class="lp-offer"><span class="lp-label">PAGAMENTO ÚNICO · SEM MENSALIDADE</span><h2>Mais espaço para descobrir o que faz sentido para você.</h2><div class="lp-price"><small>R$</small>49,90</div><ul class="lp-benefits"><li>Questionários solo e em dupla.</li><li>Mapa com nove caminhos para explorar.</li><li>Projetos de sete dias e Passaporte da jornada.</li><li>Mentor guiado incluído.</li></ul>
+ <p class="lp-state" data-access-status>${accessSummary()}</p><div class="lp-grid"><article class="lp-offer"><span class="lp-label">PAGAMENTO ÚNICO · SEM MENSALIDADE</span><h2>Mais espaço para descobrir o que faz sentido para você.</h2><div class="lp-price"><small>R$</small>49,90</div><ul class="lp-benefits"><li>Questionários solo e em dupla.</li><li>Mapa com nove caminhos para explorar.</li><li>Projetos de sete dias e Passaporte da jornada.</li><li>Mentor guiado incluído.</li></ul>
  ${paid?'<div class="lp-state"><strong>Acesso liberado ✓</strong>Vinculado à sua conta.</div><button class="rp-button" data-license-action="enter">Entrar no Rumo ↗</button>':`${checkoutOpen?`<a class="rp-button" href="${esc(checkoutUrl)}" id="kiwify-pay" target="_blank" rel="noopener noreferrer">Pagar →</a><p class="lp-fine">${pilot?`A Kiwify cobrará ${checkoutPrice} nesta compra. O preço regular anunciado no Rumo é R$ 49,90. `:''}Use na Kiwify o mesmo e-mail da sua conta acima.</p><div class="lp-state" role="note"><strong>Depois de pagar</strong>Volte ao Rumo e entre com esse mesmo e-mail. Se o acesso não aparecer logo após a aprovação, recarregue a página, saia da conta e faça login novamente.</div>`:'<button class="rp-button" disabled aria-disabled="true">Pagar</button><p class="lp-fine">O pagamento pela Kiwify está indisponível no momento. Tente novamente mais tarde.</p>'}${canEnter?`<button class="rp-button rp-secondary" data-license-action="enter">${state==='ready'?'Começar minhas 24 horas':'Continuar meu teste'} ↗</button>`:''}`}
  <p class="lp-fine">Para menores, a compra deve ser feita pelo responsável. O acesso inclui os recursos atuais enquanto o serviço estiver disponível. <a href="/termos-de-acesso.html">Termos de compra e acesso</a>.</p></article>
  <article class="lp-card"><span class="lp-label">DEPOIS DO PAGAMENTO</span><h2>Seu acesso, sem espera manual.</h2><ol class="lp-steps"><li>Na Kiwify, escolha Pix ou cartão em até 2 parcelas. O total com juros aparece no checkout.</li><li>Assim que a Kiwify aprovar a compra no cartão, o Rumo libera o acesso, sem esperar a segunda fatura.</li><li>Volte ao Rumo e entre com o mesmo e-mail usado na compra.</li><li>Se o acesso ainda não aparecer, recarregue a página e faça login novamente.</li></ol><button class="rp-button rp-secondary" data-license-action="refresh">Verificar meu acesso ↻</button><p role="status" aria-live="polite">${esc(statusMessage)}</p><details><summary>Comprou com outro e-mail?</summary><p>Crie e confirme uma conta com o e-mail da compra. Depois, se quiser usar sua conta atual, peça um código para vincular o acesso.</p><form id="purchase-link"><label>E-mail usado na compra<input name="purchaseEmail" type="email" autocomplete="email" required></label><button class="rp-button rp-secondary" type="submit" value="send">Enviar código</button><label>Código recebido<input name="purchaseCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><button class="rp-button" type="submit" value="confirm">Confirmar vínculo</button><p role="status" aria-live="polite"></p></form></details></article></div></section>`;
@@ -1650,6 +1658,7 @@ root.addEventListener('click',async e=>{
  if(b.hasAttribute('data-password-toggle')){const input=b.parentElement.querySelector('input');input.type=input.type==='password'?'text':'password';b.textContent=input.type==='password'?'Mostrar':'Ocultar';return;}
  if(b.dataset.authMode){if(b.dataset.authMode==='home')navigate('home');else showAuth(b.dataset.authMode==='verify-entry'?'verify':b.dataset.authMode);return;}
  if(b.hasAttribute('data-auth-resend')){if(authBusy)return;b.disabled=true;try{const d=await authCall(authMode==='recovery'?'recover':'resend',{email:authEmail});stage.querySelector('#ra-status').textContent=d.message;}catch(e){stage.querySelector('#ra-status').textContent=e.message;}finally{b.disabled=false;}return;}
+ if(b.dataset.act || b.dataset.yTopicOpen) await storefrontReady;
  if(b.dataset.yTopicOpen){selectedTopic=b.dataset.yTopicOpen;target='question';await enterApp('question');return;}
  if(b.dataset.act){
   const act=b.dataset.act;if(act==='account'){if(authUser)await enterApp('settings');else showAuth();return;}if(act==='home'){navigate('home');return;}if(act==='close-menu'){closeMenu();return;}if(act==='menu'){if(menuOpen)closeMenu();else openMenu();return;}
@@ -1692,14 +1701,31 @@ root.addEventListener('submit',async e=>{
 async function checkCheckoutRelease(){
  if(view!=='checkout'||document.hidden||busy||!authUser||['admin','lifetime'].includes(license?.state)||stage.querySelector('#purchase-link')?.contains(document.activeElement))return;
  busy=true;
- try{const previous=license?.state;await loadLicense();if(view==='checkout'&&previous!==license?.state)render();}catch{}finally{busy=false;}
+ try{const previous=license?.state;await loadLicense();if(view==='checkout'){if(previous!==license?.state)render();else if(previous==='trial'){const label=stage.querySelector('[data-access-status]');if(label)label.textContent=accessSummary();}}}catch{}finally{busy=false;}
 }
 setInterval(()=>void checkCheckoutRelease(),30000);
 window.addEventListener('focus',()=>void checkCheckoutRelease());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void checkCheckoutRelease();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen)closeMenu();});
-async function initStorefront(){if(typeof lucide!=='undefined')lucide.createIcons({root:root.querySelector('header')||root});render();try{const d=await authCall('session');authUser=d.user;await loadLicense();if(new URLSearchParams(location.search).has('comprar'))navigate('checkout');else if(new URLSearchParams(location.search).has('entrar'))showAuth();else render();}catch{if(new URLSearchParams(location.search).has('entrar')||new URLSearchParams(location.search).has('comprar'))showAuth();}}
-void initStorefront();
+async function initStorefront(){
+ const params=new URLSearchParams(location.search);
+ const accessPage=params.has('comprar');
+ if(accessPage)view='checkout';
+ if(typeof lucide!=='undefined')lucide.createIcons({root:root.querySelector('header')||root});
+ render();
+ try{
+  const session=await authCall('session');
+  authUser=session.user;
+  await loadLicense();
+  if(accessPage)navigate('checkout');
+  else if(params.has('entrar'))await enterApp(target||'home');
+  else render();
+ }catch(e){
+  if(e.status===401||e.status===403){if(accessPage||params.has('entrar'))showAuth();}
+  else if(accessPage){error=e.message;render();}
+ }
+}
+const storefrontReady = initStorefront();
 })();
 </script>
 </div>

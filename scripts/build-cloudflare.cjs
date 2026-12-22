@@ -22,6 +22,6 @@ const worker=adapter+'\nconst authModule=(()=>{const exports={};\n'+auth+'\nretu
 const html=page('storefront.html');
 fs.writeFileSync(path.join(out,'index.html'),html.replaceAll('/.netlify/functions/auth','/api/auth'));
 fs.writeFileSync(path.join(out,'_worker.js'),worker);
-fs.writeFileSync(path.join(out,'_routes.json'),JSON.stringify({version:1,include:['/api/*','/.netlify/functions/*'],exclude:[]},null,2)+'\n');
+fs.writeFileSync(path.join(out,'_routes.json'),JSON.stringify({version:1,include:['/app','/app/','/api/*','/.netlify/functions/*'],exclude:[]},null,2)+'\n');
 fs.copyFileSync(path.join(root,'cloudflare/_headers'),path.join(out,'_headers'));
 console.log('Cloudflare: vitrine pública preparada; aplicativo completo protegido no Worker.');
