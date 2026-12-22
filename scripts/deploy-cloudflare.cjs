@@ -19,6 +19,7 @@ function prepare(){
   ...require('../catalogo/gerar.cjs').careers.map(({slug})=>['profissoes/'+slug+'/index.html','text/html; charset=utf-8']),
   ...fs.readdirSync(path.join(dir,'profissoes/img')).filter(name=>name.endsWith('.webp')).map(name=>['profissoes/img/'+name,'image/webp']),
   ...fs.readdirSync(path.join(dir,'profissoes/img/profissoes')).filter(name=>name.endsWith('.webp')).map(name=>['profissoes/img/profissoes/'+name,'image/webp']),
+  ...fs.readdirSync(path.join(dir,'profissoes/img/thumbs/profissoes')).filter(name=>name.endsWith('.webp')).map(name=>['profissoes/img/thumbs/profissoes/'+name,'image/webp']),
   ['navegacao.css','text/css'],
   ['profundidade.css','text/css'],
   ['rumo-app.css','text/css'],
