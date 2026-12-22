@@ -1335,6 +1335,9 @@ body:has(#rp-navigation:not([hidden])){overflow:hidden}
 #rumo-app-preview .ra-links{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 22px}
 #rumo-app-preview .ra-card small{font-size:12px}
 #rumo-app-preview #ra-status{font-size:14px}
+#rumo-app-preview .ad-error,#rumo-app-preview .lp-error,#rumo-app-preview .ry-error,#rumo-app-preview [data-state="error"],#rumo-app-preview [role="alert"]{color:#ffb4b4;background:#4b161b;border:1px solid #e0525c;border-radius:12px;padding:12px 14px}
+#rumo-app-preview[data-theme="light"] .ad-error,#rumo-app-preview[data-theme="light"] .lp-error,#rumo-app-preview[data-theme="light"] .ry-error,#rumo-app-preview[data-theme="light"] [data-state="error"],#rumo-app-preview[data-theme="light"] [role="alert"]{color:#9f1827;background:#fff0f0;border-color:#d43b48}
+#rumo-app-preview [aria-invalid="true"]{border-color:#e0525c!important;outline-color:#e0525c!important}
 @media(max-width:500px){#rumo-app-preview .ra-card{padding:24px 20px}}
 #rumo-app-preview .rp-menu .rp-drawer-links .rp-drawer-professions{margin-top:12px;text-decoration:none}
 #rumo-app-preview .rp-menu .rp-drawer-links .rp-drawer-professions:focus-visible{outline:2px solid #c7ff62;outline-offset:2px}
@@ -1668,21 +1671,21 @@ root.addEventListener('click',async e=>{
 });
 root.addEventListener('submit',async e=>{
  const f=e.target;if(f.id!=='ra-form')return;e.preventDefault();if(authBusy)return;const fields=new FormData(f),status=f.querySelector('#ra-status'),button=f.querySelector('[type=submit]');authEmail=String(fields.get('email')||authEmail).trim();
- if(authMode==='signup'&&fields.get('password')!==fields.get('passwordConfirm')){status.textContent='As senhas não coincidem. Digite a mesma senha nos dois campos.';return;}
- authBusy=true;button.disabled=true;status.textContent='Aguarde…';
+ if(authMode==='signup'&&fields.get('password')!==fields.get('passwordConfirm')){status.dataset.state='error';status.textContent='As senhas não coincidem. Digite a mesma senha nos dois campos.';return;}
+ authBusy=true;button.disabled=true;status.dataset.state='';status.textContent='Aguarde…';
  try{if(authMode==='login'){const d=await authCall('login',{email:authEmail,password:fields.get('password')});await acceptUser(d.user);}
  else if(authMode==='signup'){const d=await authCall('signup',{email:authEmail,password:fields.get('password')});showAuth('verify');stage.querySelector('#ra-status').textContent=d.message;}
  else if(authMode==='recover'){const d=await authCall('recover',{email:authEmail});showAuth('recovery');stage.querySelector('#ra-status').textContent=d.message;}
  else if(['verify','recovery'].includes(authMode)){const d=await authCall('verify',{email:authEmail,code:fields.get('code'),type:authMode==='recovery'?'recovery':'signup'});if(authMode==='recovery')showAuth('password');else await acceptUser(d.user);}
  else if(authMode==='password'){await authCall('password',{password:fields.get('password')});authUser=null;license=null;showAuth('login');stage.querySelector('#ra-status').textContent='Senha atualizada. Entre com sua nova senha.';}}
- catch(e){status.textContent=e.message;}finally{const p=f.querySelector('[name=password]');if(p)p.value='';authBusy=false;button.disabled=false;}
+ catch(e){status.dataset.state='error';status.textContent=e.message;}finally{const p=f.querySelector('[name=password]');if(p)p.value='';authBusy=false;button.disabled=false;}
 });
 root.addEventListener('submit',async e=>{
  const form=e.target;if(!form.matches('[data-support-form],[data-review-form]'))return;e.preventDefault();
  const id=authUser?.id;if(!id)return;const button=form.querySelector('[type=submit]'),status=form.querySelector('[data-form-status]');if(button.disabled)return;
  button.disabled=true;status.textContent='Enviando…';const fields=new FormData(form),isSupport=form.hasAttribute('data-support-form');
  try{const result=await portalApi(isSupport?'ticket':'review',isSupport?{category:fields.get('category'),message:fields.get('message')}:{rating:Number(fields.get('rating')),comment:fields.get('comment')});if(authUser?.id!==id)return;status.textContent=isSupport?'Pedido enviado. Protocolo '+result.id.slice(0,8).toUpperCase()+'. A equipe poderá responder pelo e-mail da sua conta.':'Avaliação salva. Obrigado por ajudar o Rumo a melhorar!';form.reset();}
- catch(error){if(authUser?.id===id)status.textContent=error.message;}
+ catch(error){if(authUser?.id===id){status.dataset.state='error';status.textContent=error.message;}}
  finally{button.disabled=false;}
 });
 
