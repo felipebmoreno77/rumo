@@ -71,7 +71,7 @@ async function handleAuth(event,env){
    return reply(200,{ok:true},clear());
   }
   if(b.action==='password'){
-   if(typeof b.password!=='string'||b.password.length<10||b.password.length>128)return reply(400,{error:'Use uma senha entre 10 e 128 caracteres.'});
+   if(typeof b.password!=='string'||b.password.length<8||b.password.length>128)return reply(400,{error:'Use uma senha entre 8 e 128 caracteres.'});
    const s=await session();if(!s)return reply(401,{error:'Confirme o código novamente.'},clear());
    const r=await api('user',{password:b.password},s.token,'PUT');if(!r.ok)return failure(r);
    await api('logout?scope=global',{},s.token);
@@ -100,7 +100,7 @@ async function handleAuth(event,env){
    }finally{await api('logout?scope=local',{},proof.data.access_token);}
   }
   if(['signup','login'].includes(b.action)){
-   if(typeof b.password!=='string'||b.password.length>128||b.password.length<(b.action==='signup'?10:1))return reply(400,{error:'Confira sua senha. No cadastro, use pelo menos 10 caracteres.'});
+   if(typeof b.password!=='string'||b.password.length>128||b.password.length<(b.action==='signup'?8:1))return reply(400,{error:'Confira sua senha. No cadastro, use pelo menos 8 caracteres.'});
    const r=await api(b.action==='signup'?'signup':'token?grant_type=password',{email,password:b.password});
    if(!r.ok)return failure(r);
    if(b.action==='signup')return reply(200,{message:'Se o cadastro puder ser concluído, você receberá um código. Confira também o spam.'});

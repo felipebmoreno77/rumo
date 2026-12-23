@@ -21,7 +21,7 @@ Faça um novo deploy depois de alterar as variáveis.
 
 No Supabase:
 1. Projeto ativo. Authentication > Providers: e-mail/senha habilitado, Confirm email LIGADO.
-2. Configure senha mínima de 10 caracteres também no provedor e proteção contra senhas vazadas se disponível.
+2. Configure senha mínima de 8 caracteres também no provedor e proteção contra senhas vazadas se disponível.
 3. Ajuste Site URL para APP_ORIGIN.
 4. Configure SMTP próprio, com remetente e domínio verificados, para entregar e-mails fora da equipe.
 5. Nas duas mensagens “Confirm signup” e “Reset password”, use os modelos de email-templates.

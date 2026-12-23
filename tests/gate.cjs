@@ -12,7 +12,7 @@ for(const attrs of controls){
  d.querySelector('[data-auth-mode="home"]').click();
 }
 assert.ok(checked>=3);
-d.querySelector('[data-act="menu"]').click();d.querySelector('[data-auth-mode="signup"]').click();assert.equal(d.querySelector('[name=password]').minLength,10);assert.ok(d.querySelector('[name=passwordConfirm]'));assert.ok(d.querySelector('[data-password-toggle]'));
+d.querySelector('[data-act="menu"]').click();d.querySelector('[data-auth-mode="signup"]').click();assert.equal(d.querySelector('[name=password]').minLength,8);assert.ok(d.querySelector('[name=passwordConfirm]'));assert.ok(d.querySelector('[data-password-toggle]'));
 const pw=d.querySelector('[name=password]'),confirm=d.querySelector('[name=passwordConfirm]');pw.value='abcdefghij';confirm.value='different1';
 const toggle=d.querySelector('[data-password-toggle]');toggle.click();assert.equal(pw.type,'text');toggle.click();assert.equal(pw.type,'password');
 const form=d.querySelector('#ra-form');form.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));
