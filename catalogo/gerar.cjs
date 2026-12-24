@@ -47,7 +47,7 @@ function gerar(out){
  for(const p of careers){
   const place=path.join(dir,p.slug);fs.mkdirSync(place,{recursive:true});
   fs.writeFileSync(path.join(place,'index.html'),shell(p.title));
-  projects[p.slug]={name:p.title,legacyName:legacyNames[p.slug]||null,k:p.k,days:days(p.goal)};
+  projects[p.slug]={name:p.title,legacyName:legacyNames[p.slug]||null,k:p.k,days:p.plan??days(p.goal)};
  }
  return projects;
 }
