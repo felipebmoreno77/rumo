@@ -7,10 +7,11 @@ if(/\brequire\s*\(/.test(auth))throw Error('O núcleo Auth ganhou uma dependênc
 new vm.Script(auth);
 const adapter=fs.readFileSync(path.join(root,'cloudflare/worker.mjs'),'utf8');
 const cookies=fs.readFileSync(path.join(root,'cloudflare/cookies.html'),'utf8');
+const news=fs.readFileSync(path.join(root,'cloudflare/novidade.html'),'utf8');
 function page(name){
  const html=fs.readFileSync(path.join(root,'public',name),'utf8');
  if(!html.includes('</body>'))throw Error('Fim de página ausente em '+name);
- return html.replace('</body>',()=>cookies+'</body>');
+ return html.replace('</body>',()=>news+cookies+'</body>');
 }
 fs.mkdirSync(out,{recursive:true});
 // Limpa apenas a pasta gerada fixa do projeto, antes de copiar os arquivos públicos.

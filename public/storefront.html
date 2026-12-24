@@ -1597,7 +1597,7 @@ function render(){syncMenu();stage.innerHTML=view==='guide'?guideView():view==='
 function navigate(next){closeMenu();view=next;error='';statusMessage='';render();window.scrollTo({top:0,behavior:'instant'});live.textContent=next==='guide'?'Guia do app: por onde começar e o que fazer depois':next==='checkout'?'Seu acesso ao Rumo':next==='support'?'Suporte do Rumo':'Rumo';}
 function showAuth(mode='login'){closeMenu();authMode=mode;view='auth';render();stage.querySelector('input')?.focus({preventScroll:true});}
 async function loadLicense(){if(!authUser)return;const id=authUser.id;const d=await licenseApi('status');if(authUser?.id!==id)return;license=d;syncMenu();}
-async function acceptUser(user){authUser=user;await loadLicense();navigate('checkout');}
+async function acceptUser(user){authUser=user;await loadLicense();navigate('checkout');if(authUser?.id===user.id)window.showRumoNews?.(user.id);}
 async function enterApp(next='home'){
  if(!authUser){target=next;showAuth();return;}if(busy)return;busy=true;busyAction='access';error='';
  try{if(license?.allowed!==true)await loadLicense();if(license.state==='ready')license=await licenseApi('start');if(license.allowed===true){const career=new URLSearchParams(location.search).get('profissao');const nextUrl='/app'+(career?'?profissao='+encodeURIComponent(career):selectedTopic?'?tema='+encodeURIComponent(selectedTopic):'')+(next==='home'?'':'#'+next);location.assign(nextUrl);return;}navigate('checkout');}
@@ -1720,6 +1720,7 @@ async function initStorefront(){
   if(accessPage)navigate('checkout');
   else if(params.has('entrar'))await enterApp(target||'home');
   else render();
+  if(!params.has('entrar')&&authUser?.id===session.user.id)window.showRumoNews?.(session.user.id);
  }catch(e){
   if(e.status===401||e.status===403){if(accessPage||params.has('entrar'))showAuth();}
   else if(accessPage){error=e.message;render();}

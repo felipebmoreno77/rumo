@@ -1,0 +1,40 @@
+<style>
+#rumo-news{box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;width:min(420px,calc(100% - 36px));max-height:88vh;max-height:88dvh;overflow:auto;border:1px solid #39413c;border-radius:24px;background:#101412;color:#f8fbf8;font:16px/1.45 system-ui,Arial,sans-serif;box-shadow:0 16px 90px #0009;text-align:left}
+#rumo-news:not([open]){display:none}
+#rumo-news::backdrop{background:#030706bf;backdrop-filter:blur(5px)}
+#rumo-news img{width:100%;height:clamp(100px,23vh,190px);display:block;object-fit:cover;object-position:50% 30%}
+#rumo-news section{padding:22px 24px 14px}
+#rumo-news small{font-size:12px;font-weight:750;color:#c7ff72;letter-spacing:.09em}
+#rumo-news h2{margin:8px 0;font-size:clamp(24px,6vw,30px);line-height:1.1;letter-spacing:-.04em;color:white}
+#rumo-news p{margin:12px 0 22px;color:#d4dcd7;font-size:16px}
+#rumo-news a,#rumo-news button{display:block;box-sizing:border-box;width:100%;border:0;padding:14px 6px;text-decoration:none;text-align:center;font:600 16px/1.3 system-ui,Arial,sans-serif;border-radius:14px;cursor:pointer}
+#rumo-news a{background:#caff76;color:#101812}
+#rumo-news button{background:transparent;color:#edf3ef;margin-top:4px}
+#rumo-news :focus-visible{outline:2px solid white;outline-offset:2px}
+</style>
+<dialog id="rumo-news" aria-labelledby="rumo-news-title" aria-describedby="rumo-news-desc">
+ <section>
+  <small>NOVA PROFISSÃO NO RUMO</small>
+  <h2 id="rumo-news-title">Advocacia chegou ao Rumo!</h2>
+  <p id="rumo-news-desc">Conheça a rotina de um advogado. No desafio de 7 dias, você negocia um acordo entre uma turma e uma loja que atrasou a entrega das camisetas.</p>
+  <a href="/profissoes/advogado/">Conhecer a profissão</a>
+  <button type="button">Continuar no Rumo</button>
+ </section>
+</dialog>
+<script>
+window.showRumoNews = function(userId){
+ const dialog=document.getElementById('rumo-news');
+ if(!userId||!dialog||dialog.open||typeof dialog.showModal!=='function')return;
+ const key='rumo.news.advocacia.v1.'+userId;
+ const stores=['localStorage','sessionStorage'];
+ for(const name of stores){try{if(window[name].getItem(key)==='1')return}catch{}}
+ if(!dialog.querySelector('img')){
+  const photo=new Image();photo.alt='';photo.onerror=()=>photo.remove();
+  photo.src='/profissoes/img/profissoes/advogado.webp';dialog.prepend(photo);
+ }
+ dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.querySelector('a').onclick=()=>dialog.close();
+ try{dialog.showModal()}catch{return}
+ for(const name of stores){try{window[name].setItem(key,'1');break}catch{}}
+};
+</script>

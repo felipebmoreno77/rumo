@@ -2769,6 +2769,7 @@ async function acceptUser(user){
  if(!user||typeof user.id!=='string')throw new Error('Sessão inválida.');
  clearJourney();authUser=user;HOSTING_KEY='rumo.account.v1.'+user.id;
  await bootHostedApp();await checkAppLicense();if(appLicense?.allowed!==true)return;recordPortalEvent('visit');void checkPortalAccess();const intent=authIntent;authIntent=null;if(intent)intent();else await openDestinationFromUrl();
+ if(authUser?.id===user.id)window.showRumoNews?.(user.id);
 }
 async function openDestinationFromUrl(){
  const params=new URLSearchParams(location.search);
